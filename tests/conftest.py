@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -34,6 +35,36 @@ def settings():
 
 def request_from(name: str) -> TailorRequest:
     return TailorRequest.model_validate_json((JDS / f"{name}.json").read_text(encoding="utf-8"))
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+class FixedClock:
+    """Injected clock for tests: time only moves when a test moves it."""
+    def __init__(self, now: datetime):
+        self._now = now
+
+    def now(self) -> datetime:
+        return self._now
+
+    def advance(self, **delta) -> None:
+        self._now += timedelta(**delta)
+
+
+@pytest.fixture
+def clock() -> FixedClock:
+    return FixedClock(datetime(2026, 11, 30, 7, 30, tzinfo=IST))
+
+
+@pytest.fixture
+def db(tmp_path):
+    """A fresh SQLite file per test, with every table created."""
+    from jobhunt.storage.db import Database, sqlite_url
+    database = Database(sqlite_url(tmp_path / "test.db"))
+    database.create_all()
+    yield database
+    database.engine.dispose()
 
 
 @pytest.fixture

@@ -1,0 +1,45 @@
+# Search, filters, scoring thresholds, budget and which pipeline plugins run. Validated by
+# src/jobhunt/config.py (unknown keys and unregistered plugin names fail `jobhunt init`).
+
+search:
+  queries: ["data scientist", "machine learning engineer", "applied scientist", "deep learning"]
+  india_locations: ["Hyderabad", "Bengaluru", "India"]
+  remote_global: true
+  hours_old: 48
+  results_per_query: 50
+
+filters:
+  exclude_title_keywords: ["intern", "principal", "director", "staff", "sales"]
+  exclude_companies: []
+  exclude_description_patterns:   # case-insensitive regex
+    - "\\bUS[- ]only\\b"
+    - "must be (legally )?authorized to work in the (US|United States)"
+    - "security clearance"
+  min_years_cap: 6               # drop if JD requires > this many years
+  pay_floor_inr_lpa: null        # applied only when salary is present
+
+ranking:
+  keep_top_n_for_llm: 40         # embedding stage cutoff
+
+scoring:
+  shortlist_threshold: 70
+  max_drafts_per_day: 5
+  rubric_weights: {role_fit: 0.35, stack_match: 0.25, seniority_fit: 0.15, remote_fit: 0.15, growth_dl: 0.10}
+
+budget:
+  daily_usd_cap: 0.50
+
+# Plugin lists start empty and grow as each build prompt registers its plugins. Every name must
+# resolve in the registry, so listing one before it exists fails `jobhunt init` on purpose.
+digest:
+  to: "me@example.com"
+  top_n: 10
+  notifiers: []                   # target: [email]
+
+pipeline:
+  stages: []                      # target: [scrape, filter, rank, score, tailor, draft, digest]
+
+search_sources: []                # target: [jobspy, remotive, remoteok, himalayas]
+
+features:                         # flags for not-yet-default behaviour; read only when enabling plugins
+  llm_bullet_suggest: false

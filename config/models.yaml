@@ -1,0 +1,26 @@
+# Model ids and per-million-token prices (USD) for the LLM ledger. Ids are never hard-coded in code.
+# Use GLOBAL cross-region inference profiles: structured output (tool use) is not supported for
+# Haiku 4.5 through the India geo profile (in.anthropic...). Verify ids and prices in the Bedrock
+# console (Model catalog -> model -> Inference profile IDs) for your account and source region.
+
+provider: bedrock          # LLMClient implementation (llm/client.py PROVIDERS); `--dry-run` forces "fake"
+region: null               # null = AWS_REGION from the environment / .env
+
+scoring:
+  id: "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+  input_per_m: 1.00
+  output_per_m: 5.00
+  cache_read_per_m: 0.10
+  max_output_tokens: 2048
+
+drafting:
+  # Use the newest Sonnet your account lists. Sonnet 5.x rejects forced tool choice: set tool_choice: auto.
+  id: "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
+  input_per_m: 3.00
+  output_per_m: 15.00
+  cache_read_per_m: 0.30
+  max_output_tokens: 2048
+
+embedding:
+  id: "amazon.titan-embed-text-v2:0"
+  input_per_m: 0.02

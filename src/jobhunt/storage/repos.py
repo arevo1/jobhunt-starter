@@ -1,0 +1,124 @@
+"""Repositories: the only code that issues queries. Each takes a Session and the injected clock
+(anything with `now() -> aware datetime`); writes commit immediately so a failed stage never loses
+what it already recorded (stages are idempotent and resume from DB state)."""
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Protocol
+
+from sqlalchemy import func
+from sqlmodel import Session, select
+
+from .models import Draft, Job, JobStatus, LLMCall, PromptCache, Score, StatusEvent
+
+
+class Clock(Protocol):
+    def now(self) -> datetime: ...
+
+
+def to_utc(dt: datetime) -> datetime:
+    """Every stored or compared timestamp is aware UTC. A naive one is ambiguous, so it is refused."""
+    if dt.utcoffset() is None:
+        raise ValueError(f"naive datetime {dt.isoformat()}: pass a timezone-aware value")
+    return dt.astimezone(UTC)
+
+
+class _Repo:
+    def __init__(self, session: Session, clock: Clock):
+        self.session = session
+        self.clock = clock
+
+    def _now(self) -> datetime:
+        return to_utc(self.clock.now())
+
+    def _save(self, *rows):
+        self.session.add_all(rows)
+        self.session.commit()
+        return rows[0]
+
+
+class JobRepo(_Repo):
+    def get(self, job_id: str) -> Job | None:
+        return self.session.get(Job, job_id)
+
+    def add_if_new(self, job: Job) -> bool:
+        """Insert unless a job with this id exists. A seen job is never overwritten (its status is kept)."""
+        if self.get(job.id) is not None:
+            return False
+        self._save(job)
+        return True
+
+    def by_status(self, *statuses: str) -> list[Job]:
+        q = select(Job).where(Job.status.in_([JobStatus(s).value for s in statuses])).order_by(Job.id)
+        return list(self.session.exec(q))
+
+    def count_by_status(self) -> dict[str, int]:
+        q = select(Job.status, func.count()).group_by(Job.status).order_by(Job.status)
+        return dict(self.session.exec(q).all())
+
+    def set_status(self, job: Job, new: str, note: str | None = None) -> StatusEvent | None:
+        """Move a job to `new` and append a StatusEvent. Unknown statuses raise; a no-op writes nothing."""
+        try:
+            new = JobStatus(new).value
+        except ValueError:
+            raise ValueError(f"unknown job status {new!r}; expected one of {[s.value for s in JobStatus]}") from None
+        if job.status == new:
+            return None
+        event = StatusEvent(job_id=job.id, from_status=job.status, to_status=new, ts=self._now(), note=note)
+        job.status = new
+        return self._save(event, job)
+
+    def history(self, job_id: str) -> list[StatusEvent]:
+        q = select(StatusEvent).where(StatusEvent.job_id == job_id).order_by(StatusEvent.ts, StatusEvent.id)
+        return list(self.session.exec(q))
+
+
+class ScoreRepo(_Repo):
+    def add(self, score: Score) -> Score:
+        score.created_at = score.created_at or self._now()
+        return self._save(score)
+
+    def latest(self, job_id: str) -> Score | None:
+        q = select(Score).where(Score.job_id == job_id).order_by(Score.created_at.desc(), Score.id.desc())
+        return self.session.exec(q).first()
+
+
+class DraftRepo(_Repo):
+    def add(self, draft: Draft) -> Draft:
+        draft.created_at = draft.created_at or self._now()
+        return self._save(draft)
+
+    def for_job(self, job_id: str) -> Draft | None:
+        q = select(Draft).where(Draft.job_id == job_id).order_by(Draft.created_at.desc(), Draft.id.desc())
+        return self.session.exec(q).first()
+
+
+class LedgerRepo(_Repo):
+    """LLM call ledger and the prompt-hash response cache."""
+
+    def record(self, *, purpose: str, model: str, prompt_hash: str, input_tokens: int = 0,
+               output_tokens: int = 0, cache_read_tokens: int = 0, cache_write_tokens: int = 0,
+               cost_usd: float = 0.0, cached: bool = False) -> LLMCall:
+        return self._save(LLMCall(ts=self._now(), purpose=purpose, model=model, input_tokens=input_tokens,
+                                  output_tokens=output_tokens, cache_read_tokens=cache_read_tokens,
+                                  cache_write_tokens=cache_write_tokens, cost_usd=cost_usd,
+                                  prompt_hash=prompt_hash, cached=cached))
+
+    def spend_since(self, since: datetime) -> float:
+        q = select(func.coalesce(func.sum(LLMCall.cost_usd), 0.0)).where(LLMCall.ts >= to_utc(since))
+        return float(self.session.exec(q).one())
+
+    def calls_since(self, since: datetime) -> list[LLMCall]:
+        q = select(LLMCall).where(LLMCall.ts >= to_utc(since)).order_by(LLMCall.ts, LLMCall.id)
+        return list(self.session.exec(q))
+
+    def cached_response(self, prompt_hash: str) -> str | None:
+        row = self.session.get(PromptCache, prompt_hash)
+        return row.response_json if row else None
+
+    def store_response(self, prompt_hash: str, model: str, response_json: str) -> None:
+        row = self.session.get(PromptCache, prompt_hash) or PromptCache(prompt_hash=prompt_hash, model=model,
+                                                                        response_json=response_json,
+                                                                        created_at=self._now())
+        row.response_json = response_json
+        self._save(row)

@@ -8,14 +8,18 @@ Personal job-search pipeline: **scrape → filter → rank → score → tailor 
 |---|---|
 | `src/jobhunt/core/` (plugin registry, stage runner, contracts) | ✅ built, tested |
 | `src/jobhunt/resume/` (truthful, deterministic resume tailoring) | ✅ built, tested (golden files) |
-| config, storage, LLM client, sources, other stages, notifier, Docker | 🔜 built by `PROMPTS.md`, following `SPEC.md` §10 |
+| config, storage, LLM client, run context + `jobhunt init`/`cost`/`run` | ✅ built, tested (prompt 1) |
+| sources, stages, notifier, Docker | 🔜 built by `PROMPTS.md`, following `SPEC.md` §10 |
 
 ## Quickstart
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 make install          # pip install -e ".[dev]"
-make check            # ruff + 33 tests (incl. golden resume outputs)
+make check            # ruff + tests (incl. golden resume outputs)
+cp .env.example .env  # AWS profile/region, SMTP
+jobhunt init          # create data/jobhunt.db, validate all config, list registered plugins
+python scripts/bedrock_smoke.py   # one real Haiku call -> one ledger row; `jobhunt cost` shows it
 python reference/tailor.py reference/jds/dl_remote_mle.json out/dl        # tailor to one posting
 python reference/tailor.py reference/jds/hybrid_causal_dl.json out/h 1    # stress test: force 1 page
 ```

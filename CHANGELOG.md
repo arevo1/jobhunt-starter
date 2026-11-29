@@ -1,7 +1,8 @@
 # Changelog
 
 ## [Unreleased]
-- Build prompts 1–6 (config, storage, LLM client, sources, stages, notifier, Docker, CI).
+- Foundation (prompt 1): strict `profile.yaml`/`models.yaml` config with `load_all()` that fails loudly on unregistered plugin names; SQLModel storage (all SPEC §5 tables, repos, `StatusEvent` on every status change); LLM client (Bedrock Converse with tool-schema structured output, throttling backoff, prompt-hash cache, ledger row per call, daily budget guard; deterministic `FakeClient`); `jobhunt init`, `jobhunt cost`, `jobhunt run [--dry-run]` with a run manifest in `data/runs/<run_id>/`; `scripts/bedrock_smoke.py` for one real Haiku call; Makefile `run`/`dry-run`; `.env.example`. 41 new tests (74 total).
+- Still to come: build prompts 2–6 (sources, stages, notifier, Docker, CI).
 
 ## [0.1.0] — 2026-11-30
 ### Added

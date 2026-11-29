@@ -1,15 +1,22 @@
-.PHONY: install lint test check golden tailor-demo
+.PHONY: install lint test check run dry-run golden tailor-demo
 
 install:
 	pip install -e ".[dev]"
 
 lint:
-	ruff check src tests reference
+	ruff check src tests reference scripts
 
 test:
 	pytest -q
 
 check: lint test
+
+# Full pipeline (stages from profile.yaml pipeline.stages). dry-run: fake LLM, no email.
+run:
+	jobhunt run
+
+dry-run:
+	jobhunt run --dry-run
 
 # Regenerate golden outputs after an INTENDED change, then review the diff like code.
 golden:

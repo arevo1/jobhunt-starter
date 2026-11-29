@@ -8,13 +8,19 @@ dependencies = [
     "pyyaml>=6",
     "typst>=0.13",
     "pypdf>=4",
-    # added by the build prompts: sqlmodel, typer, boto3, httpx, python-jobspy, jinja2
+    "sqlmodel>=0.0.22",
+    "typer>=0.12",
+    "boto3>=1.35",
+    "httpx>=0.27",
+    "jinja2>=3.1",
+    # added by later build prompts: python-jobspy
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
+jobhunt = "jobhunt.cli:app"
 jobhunt-tailor = "jobhunt.resume.cli:main"
 
 [build-system]
