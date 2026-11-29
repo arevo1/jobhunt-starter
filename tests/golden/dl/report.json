@@ -1,0 +1,90 @@
+{
+  "job": "Machine Learning Engineer, Deep Learning (Remote)",
+  "archetype_preference": [
+    "dl",
+    "genai"
+  ],
+  "pages": 2,
+  "selected": {
+    "chryselys": {
+      "chr_mmm_platform": [
+        "chr_mmm_backend",
+        "chr_agentic"
+      ],
+      "chr_campaign_impact": [
+        "chr_ci_backend",
+        "chr_ci_stats"
+      ]
+    },
+    "zs": {
+      "zs_clinical": [
+        "zs_ct_model",
+        "zs_ct_features"
+      ],
+      "zs_nba": [
+        "zs_nba_engine"
+      ],
+      "zs_affinity": [
+        "zs_aff_models",
+        "zs_aff_conversion"
+      ],
+      "zs_personalization": [
+        "zs_pers_models",
+        "zs_pers_optuna"
+      ],
+      "zs_achievements": [
+        "zs_ach_campus_beats",
+        "zs_ach_promotion",
+        "zs_ach_hackathon"
+      ]
+    }
+  },
+  "dropped_for_space": [],
+  "coverage_repairs": [],
+  "must_coverage": {
+    "deep learning": [
+      "zs_ct_model",
+      "zs_nba_engine"
+    ],
+    "PyTorch": [
+      "zs_ct_model"
+    ],
+    "sequence models": "missing",
+    "embeddings": [
+      "zs_ct_model",
+      "zs_ct_features"
+    ]
+  },
+  "must_coverage_ratio": "3/4 in experience bullets",
+  "variant_map": {
+    "chr_mmm_backend": "default",
+    "chr_agentic": "default",
+    "chr_ci_backend": "default",
+    "chr_ci_stats": "default",
+    "zs_ct_model": "default",
+    "zs_ct_features": "default",
+    "zs_nba_engine": "default",
+    "zs_aff_models": "default",
+    "zs_aff_conversion": "default",
+    "zs_pers_models": "default",
+    "zs_pers_optuna": "default"
+  },
+  "competencies": [
+    "Transformer Embeddings & Semantic Feature Engineering",
+    "GenAI Agents, LLM Workflows & Recommendation Systems",
+    "Advanced Predictive Modeling & Machine Learning",
+    "Statistical Analysis & Hypothesis Testing",
+    "Causal Inference & Experimentation (A/B Testing)",
+    "Data Engineering & Pipeline Automation",
+    "Attribution & Econometric Analysis",
+    "MLOps & Model Lifecycle Management"
+  ],
+  "substitutions": [
+    "AWS Bedrock → Amazon Bedrock"
+  ],
+  "gaps": [
+    "Kubernetes",
+    "distributed training",
+    "sequence models"
+  ]
+}

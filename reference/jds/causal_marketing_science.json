@@ -1,0 +1,59 @@
+{
+  "_note": "Stand-in for the Haiku scoring call's output on a fictional JD: 'Senior Data Scientist, Marketing Science (Remote)'.",
+  "job_title": "Senior Data Scientist, Marketing Science (Remote)",
+  "archetype": "causal",
+  "jd_keywords": [
+    {
+      "term": "media mix modeling",
+      "importance": "must"
+    },
+    {
+      "term": "incrementality testing",
+      "importance": "must"
+    },
+    {
+      "term": "causal inference",
+      "importance": "must"
+    },
+    {
+      "term": "Bayesian modeling",
+      "importance": "must"
+    },
+    {
+      "term": "experimentation",
+      "importance": "nice"
+    },
+    {
+      "term": "budget allocation",
+      "importance": "nice"
+    },
+    {
+      "term": "key driver analysis",
+      "importance": "nice"
+    },
+    {
+      "term": "Python",
+      "importance": "nice"
+    },
+    {
+      "term": "stakeholder management",
+      "importance": "nice"
+    },
+    {
+      "term": "healthcare",
+      "importance": "nice"
+    },
+    {
+      "term": "dbt",
+      "importance": "nice"
+    },
+    {
+      "term": "Looker",
+      "importance": "nice"
+    }
+  ],
+  "archetype_mix": {
+    "causal": 0.8,
+    "pharma": 0.2
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "_note": "Stand-in for the Haiku scoring call's output on a fictional JD: 'Machine Learning Engineer, Deep Learning (Remote)'.",
+  "job_title": "Machine Learning Engineer, Deep Learning (Remote)",
+  "archetype": "dl",
+  "jd_keywords": [
+    {
+      "term": "deep learning",
+      "importance": "must"
+    },
+    {
+      "term": "PyTorch",
+      "importance": "must"
+    },
+    {
+      "term": "sequence models",
+      "importance": "must"
+    },
+    {
+      "term": "embeddings",
+      "importance": "must"
+    },
+    {
+      "term": "CNNs",
+      "importance": "nice"
+    },
+    {
+      "term": "recommender systems",
+      "importance": "nice"
+    },
+    {
+      "term": "Hugging Face",
+      "importance": "nice"
+    },
+    {
+      "term": "model explainability",
+      "importance": "nice"
+    },
+    {
+      "term": "hyperparameter optimization",
+      "importance": "nice"
+    },
+    {
+      "term": "Amazon Bedrock",
+      "importance": "nice"
+    },
+    {
+      "term": "FastAPI",
+      "importance": "nice"
+    },
+    {
+      "term": "Kubernetes",
+      "importance": "nice"
+    },
+    {
+      "term": "distributed training",
+      "importance": "nice"
+    }
+  ],
+  "archetype_mix": {
+    "dl": 0.85,
+    "genai": 0.15
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "job": "Senior Applied Scientist, Causal ML & Deep Learning (Remote)",
+  "archetype_preference": [
+    "dl",
+    "causal",
+    "genai"
+  ],
+  "pages": 2,
+  "selected": {
+    "chryselys": {
+      "chr_campaign_impact": [
+        "chr_ci_backend",
+        "chr_ci_stats",
+        "chr_ci_psm"
+      ],
+      "chr_mmm_platform": [
+        "chr_mmm_backend",
+        "chr_agentic"
+      ]
+    },
+    "zs": {
+      "zs_clinical": [
+        "zs_ct_model",
+        "zs_ct_features"
+      ],
+      "zs_mmm_pipeline": [
+        "zs_mmm_scale"
+      ],
+      "zs_personalization": [
+        "zs_pers_models",
+        "zs_pers_ab"
+      ],
+      "zs_nba": [
+        "zs_nba_engine"
+      ],
+      "zs_achievements": [
+        "zs_ach_campus_beats",
+        "zs_ach_promotion",
+        "zs_ach_hackathon"
+      ]
+    }
+  },
+  "dropped_for_space": [],
+  "coverage_repairs": [],
+  "must_coverage": {
+    "deep learning": [
+      "zs_ct_model",
+      "zs_nba_engine"
+    ],
+    "causal inference": [
+      "chr_ci_backend",
+      "chr_ci_stats",
+      "chr_ci_psm",
+      "zs_pers_ab"
+    ],
+    "PyTorch": [
+      "zs_ct_model"
+    ],
+    "marketing mix modeling": [
+      "chr_mmm_backend",
+      "zs_mmm_scale"
+    ],
+    "A/B testing": [
+      "zs_pers_ab"
+    ]
+  },
+  "must_coverage_ratio": "5/5 in experience bullets",
+  "variant_map": {
+    "chr_ci_backend": "default",
+    "chr_ci_stats": "default",
+    "chr_ci_psm": "default",
+    "chr_mmm_backend": "default",
+    "chr_agentic": "default",
+    "zs_ct_model": "default",
+    "zs_ct_features": "default",
+    "zs_mmm_scale": "default",
+    "zs_pers_models": "default",
+    "zs_pers_ab": "default",
+    "zs_nba_engine": "default"
+  },
+  "competencies": [
+    "Causal Inference & Experimentation (A/B Testing)",
+    "Experimentation & A/B Testing",
+    "GenAI Agents, LLM Workflows & Recommendation Systems",
+    "Transformer Embeddings & Semantic Feature Engineering",
+    "Advanced Predictive Modeling & Machine Learning",
+    "Statistical Analysis & Hypothesis Testing",
+    "Data Engineering & Pipeline Automation",
+    "Attribution & Econometric Analysis"
+  ],
+  "substitutions": [
+    "MMM → marketing mix modeling"
+  ],
+  "gaps": [
+    "uplift modeling",
+    "Kubernetes",
+    "Bayesian modeling"
+  ]
+}

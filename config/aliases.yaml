@@ -1,0 +1,87 @@
+# canonical_id:
+#   forms:       true synonyms. A bullet's form may be swapped for the JD's exact wording.
+#   match_only:  count as a match (for JD terms AND for auto-tagging bullet text) but are never written.
+#   substitute:  false = never rewrite text for this concept (default true).
+# A JD term may map to several canonicals (e.g. "experimentation" → ab_testing + test_control).
+
+# --- ML / DL ---
+machine_learning:  {forms: ["machine learning"], match_only: ["ML", "predictive modeling", "predictive analytics", "classification", "supervised learning"], substitute: false}
+deep_learning:     {forms: ["deep learning"], match_only: ["neural network", "neural networks", "deep neural networks", "DL"], substitute: false}
+cnn:               {forms: ["CNN"], match_only: ["CNNs", "convolutional neural network", "convolutional neural networks"]}
+lstm:              {forms: ["LSTM"], match_only: ["RNN", "RNNs", "recurrent neural networks"], substitute: false}
+sequence_models:   {forms: ["sequence modeling"], match_only: ["sequence models", "sequential models", "sequence modelling"], substitute: false}
+embeddings:        {forms: ["embeddings"], match_only: ["embedding", "embedding-based", "embedding models", "vector representations", "learned embeddings"], substitute: false}
+transformers:      {forms: ["transformers"], match_only: ["transformer", "transformer-based", "transformer models", "BERT", "BioBERT", "Transformer Embeddings"], substitute: false}
+nlp:               {forms: ["NLP"], match_only: ["natural language processing", "text classification", "text mining"], substitute: false}
+pytorch:           {forms: ["PyTorch"]}
+tensorflow:        {forms: ["TensorFlow"]}
+keras:             {forms: ["Keras"]}
+hugging_face:      {forms: ["Hugging Face"], match_only: ["HuggingFace", "Hugging Face Transformers"]}
+scikit_learn:      {forms: ["scikit-learn", "sklearn"]}
+gradient_boosting: {forms: ["Gradient Boosting"], match_only: ["boosting", "GBMs", "gradient-boosted trees", "ensemble models", "ensemble modeling", "ensembles"], substitute: false}
+lightgbm:          {forms: ["LightGBM"]}
+xgboost:           {forms: ["XGBoost", "XG Boost"]}
+random_forest:     {forms: ["Random Forest"], match_only: ["random forests"]}
+genetic_algorithms: {forms: ["Genetic Algorithm"], match_only: ["genetic algorithms", "evolutionary algorithms"], substitute: false}
+optuna:            {forms: ["Optuna"], match_only: ["hyperparameter optimization", "hyperparameter tuning"], substitute: false}
+shap:              {forms: ["SHAP"], match_only: ["model explainability", "explainability", "interpretability", "explainable AI"], substitute: false}
+pca:               {forms: ["PCA"], match_only: ["PCA-reduced", "dimensionality reduction", "principal component analysis"], substitute: false}
+semantic_similarity: {forms: ["semantic similarity"], match_only: ["cosine similarity", "similarity search"], substitute: false}
+feature_engineering: {forms: ["feature engineering"], match_only: ["semantic feature engineering", "derived features", "similarity features"], substitute: false}
+model_evaluation:  {forms: ["model evaluation"], match_only: ["AUC", "precision/recall", "F1", "evaluation metrics", "threshold tuning"], substitute: false}
+recommender:       {forms: ["recommender systems", "recommendation systems"], match_only: ["recommender", "recommender models", "recommendation engine", "recommendation engines", "next best action", "collaborative filtering", "collaborative-filtering"]}
+personalization:   {forms: ["personalization"], match_only: ["personalisation", "content personalization"]}
+
+# --- statistics, causal, measurement ---
+statistics:        {forms: ["statistical modeling"], match_only: ["statistical analysis", "statistics", "statistical modelling", "statistically"], substitute: false}
+hypothesis_testing: {forms: ["hypothesis testing"], match_only: ["hypothesis-testing", "statistical testing", "statistical tests", "t-test", "significance testing"], substitute: false}
+regression:        {forms: ["regression"], match_only: ["regression-based", "regression models", "linear regression"], substitute: false}
+causal_inference:  {forms: ["causal inference"], match_only: ["causal-inference", "causal analysis", "causal ML", "causal modeling", "causal attribution"]}
+psm:               {forms: ["propensity score matching"], match_only: ["propensity-score", "PSM", "nearest-neighbor matching", "matching methods"], substitute: false}
+test_control:      {forms: ["test-control", "test/control"], match_only: ["matched-control", "test and control", "control groups", "experimentation"]}
+ab_testing:        {forms: ["A/B testing"], match_only: ["A/B tests", "experimentation", "controlled experiments", "split testing", "online experiments"], substitute: false}
+incrementality:    {forms: ["incrementality testing", "incrementality measurement"], match_only: ["incrementality", "incremental impact", "lift measurement", "lift analysis", "lift/uplift", "incremental revenue"], substitute: false}
+mmm:               {forms: ["marketing mix modeling", "media mix modeling", "MMM", "marketing mix modelling", "media mix modelling"], match_only: ["MMx", "marketing mix models", "media mix models"]}
+bayesian:          {forms: ["Bayesian"], match_only: ["Bayesian modeling", "Bayesian inference", "Bayesian statistics", "probabilistic modeling"], substitute: false}
+attribution:       {forms: ["attribution"], match_only: ["multi-touch attribution", "revenue attribution"], substitute: false}
+econometrics:      {forms: ["econometrics"], match_only: ["econometric", "econometric analysis", "adstock", "saturation"], substitute: false}
+time_series:       {forms: ["time series", "time-series"], substitute: false}
+roi:               {forms: ["ROI"], match_only: ["mROI", "marketing ROI", "return on investment"], substitute: false}
+budget_optimization: {forms: ["budget optimization"], match_only: ["budget allocation", "channel allocation", "spend optimization", "ROI optimization"], substitute: false}
+optimization:      {forms: ["optimization"], match_only: ["mathematical optimization", "constrained optimization", "simulation", "scenario simulations", "scenario analysis"], substitute: false}
+key_driver:        {forms: ["key driver analysis"], match_only: ["driver analysis", "drivers analysis"], substitute: false}
+marketing_analytics: {forms: ["marketing analytics"], match_only: ["marketing science", "marketing measurement", "marketing intelligence", "omnichannel", "campaign analytics", "campaign impact"], substitute: false}
+
+# --- GenAI / engineering / platforms ---
+llm_agents:        {forms: ["agentic"], match_only: ["GenAI", "generative AI", "LLM", "LLMs", "LLM agents", "AI agents", "agents", "agentic AI", "LLM workflows"], substitute: false}
+prompt_engineering: {forms: ["prompt engineering"]}
+langgraph:         {forms: ["LangGraph"]}
+bedrock:           {forms: ["AWS Bedrock", "Amazon Bedrock"]}
+fastapi:           {forms: ["FastAPI"]}
+apis:              {forms: ["APIs"], match_only: ["REST APIs", "API development", "microservices", "backend services"], substitute: false}
+software_engineering: {forms: ["software engineering"], match_only: ["Pydantic", "TypeScript", "SQLite", "data contracts", "backend"], substitute: false}
+python:            {forms: ["Python"]}
+sql:               {forms: ["SQL"]}
+pandas:            {forms: ["Pandas"]}
+scipy:             {forms: ["SciPy"]}
+statsmodels:       {forms: ["Statsmodels"]}
+kedro:             {forms: ["Kedro"]}
+pyspark:           {forms: ["PySpark"], match_only: ["Spark", "Apache Spark"], substitute: false}
+hive:              {forms: ["Hive"]}
+databricks:        {forms: ["Databricks"]}
+dataiku:           {forms: ["Dataiku"]}
+snowflake:         {forms: ["Snowflake"]}
+aws:               {forms: ["AWS"], match_only: ["Amazon Web Services", "cloud"], substitute: false}
+sagemaker:         {forms: ["SageMaker"]}
+emr:               {forms: ["Amazon EMR"]}
+ec2:               {forms: ["EC2"]}
+s3:                {forms: ["S3", "Amazon S3", "AWS S3"]}
+mlflow:            {forms: ["MLflow"]}
+mlops:             {forms: ["MLOps"], match_only: ["production ML", "model deployment", "model lifecycle", "productionizing models", "ML pipelines", "production-grade"], substitute: false}
+data_pipelines:    {forms: ["data pipelines"], match_only: ["ETL", "data engineering", "pipeline automation", "reusable pipelines", "automated data pipelines"], substitute: false}
+git:               {forms: ["Git"]}
+
+# --- domain / soft ---
+pharma:            {forms: ["pharma"], match_only: ["pharmaceutical", "life sciences", "healthcare", "HCP", "clinical trial", "clinical-trial", "clinical trials"], substitute: false}
+leadership:        {forms: ["leadership"], match_only: ["stakeholder management", "stakeholders", "mentoring", "mentored", "guided", "team lead", "client lead", "cross-functional", "people development"], substitute: false}
+communication:     {forms: ["communication"], match_only: ["insight communication", "storytelling", "data visualization", "visualization"], substitute: false}

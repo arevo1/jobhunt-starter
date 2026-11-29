@@ -1,0 +1,253 @@
+# Resume bank: built word-for-word from Anubhab's current resume. CONTENT ONLY.
+# Layout, weights, style and plugin order live in config/resume.yaml; synonyms in config/aliases.yaml.
+#
+# FROZEN (never rewritten by the pipeline): name/contact, summary, organisations, designations,
+# dates, project titles, education, certifications, achievements, positions of responsibility.
+# Bullets may only be: selected/dropped, keyword-swapped via true synonyms in aliases.yaml, and bolded.
+#
+# tags: extra concepts a bullet demonstrates but doesn't literally name. Words that ARE in the text
+#       are auto-tagged from aliases.yaml, so don't repeat them here.
+# priority: 0–3 tie-breaker (your own sense of importance).
+# variants: optional alternate framings you write yourself (keys: dl, causal, genai, pharma).
+#           `text` is the default. Numbers in any output must already exist in that bullet's text/variants.
+
+header:
+  name: Anubhab Bose
+  email: bose.anubhabnitdgp@gmail.com
+  phone: "+91-8918859804"
+  linkedin: https://www.linkedin.com/in/anubhab-bose-592222191/
+
+summary:   # frozen: current profile summary, always shown in full, in this order
+  - Data science professional with proven expertise in designing, developing, and deploying scalable machine learning solutions and automated insight pipelines that drive measurable business impact across commercial, customer, and product analytics.
+  - Skilled in transforming complex datasets into actionable insights by advanced statistical modeling (regression, classification, hypothesis testing), predictive analytics, transformer-based semantic feature engineering, and AI-based optimization frameworks.
+  - Adept at building automated data pipelines, implementing robust MLOps frameworks, and accelerating deployment of production ML and GenAI solutions multi-cloud environments.
+  - Success in leading cross-functional teams across business, product, and engineering, mentoring junior data scientists, and aligning analytical outputs with strategic business objectives.
+  - Proficient in leveraging deep learning, recommendation systems & ensemble modeling to enhance decision intelligence and personalization strategies.
+  - Strong communicator with a data-driven mindset—bridging business strategy & technical execution to enable evidence-based decision-making & enterprise growth.
+
+competencies:   # frozen items; the top `max_competencies` by JD relevance are shown
+  - Advanced Predictive Modeling & Machine Learning
+  - GenAI Agents, LLM Workflows & Recommendation Systems
+  - Statistical Analysis & Hypothesis Testing
+  - Causal Inference & Experimentation (A/B Testing)
+  - Transformer Embeddings & Semantic Feature Engineering
+  - Data Engineering & Pipeline Automation
+  - Attribution & Econometric Analysis
+  - MLOps & Model Lifecycle Management
+  - Optimization & Simulation Techniques
+  - Data Visualization & Insight Communication
+  - Cross-Functional Collaboration
+  - Experimentation & A/B Testing
+  - Omnichannel Analytics & Marketing Intelligence
+
+experience:
+  - id: chryselys
+    org: Chryselys, Hyderabad
+    designation: Senior Data Scientist
+    dates: January 2026 – Present
+    min_projects: 1
+    max_projects: 2
+    projects:
+      - id: chr_mmm_platform
+        title: Marketing Mix Modeling & Agentic Budget Optimization Platform (Pharma Commercial Analytics)
+        tags: [marketing_analytics]
+        priority: 3
+        min_bullets: 2
+        max_bullets: 4
+        bullets:
+          - id: chr_mmm_backend
+            tags: [econometrics, marketing_analytics]
+            priority: 2
+            text: Owned end-to-end MMM backend architecture in Python, Kedro, Pandas, and Statsmodels-engineering time-series adstock, saturation, and lag transformations within a regression-based MMM framework to deliver channel-level ROI, mROI, and incremental revenue attribution for pharma commercial clients.
+          - id: chr_budget_opt
+            tags: [optimization]
+            priority: 2
+            text: Designed and deployed constrained budget optimization services using SciPy, producing scenario-based channel allocation recommendations under multi-constraint business rules with short- vs. long-term coefficient diagnostics.
+          - id: chr_apis
+            tags: [leadership]
+            priority: 1
+            text: Architected modular analytics APIs and backend data contracts exposing model diagnostics, attribution outputs, variable selection, and impact/ROI/mROI review outputs; partnered with frontend and product engineering teams to integrate insights into a stakeholder-facing application.
+          - id: chr_agentic
+            tags: [mlops]
+            priority: 2
+            text: Developed a production-grade agentic GenAI analytics layer (FastAPI, LangGraph, AWS Bedrock Claude) with LLM prompt engineering that converts natural-language queries from business and product stakeholders into deterministic function calls across ROI, spend, and investment-recommendation workflows—with guardrails, clarification handling, and observability/audit logging for response traceability and quality review.
+
+      - id: chr_campaign_impact
+        title: Campaign Impact Measurement Platform (Test-Control Lift Analytics)
+        tags: [causal_inference, test_control, incrementality, marketing_analytics]
+        priority: 2
+        min_bullets: 2
+        max_bullets: 4
+        bullets:
+          - id: chr_ci_backend
+            tags: [incrementality]
+            priority: 2
+            text: Built a FastAPI analytics backend for HCP campaign impact measurement, orchestrating CSV ingestion, segment filters, matched-control construction, pre/post aggregation, statistical testing, lift/uplift causal-inference workflows, and audit persistence.
+          - id: chr_ci_stats
+            tags: [statistics, incrementality]
+            priority: 2
+            text: Implemented statistically guarded causal-inference test-control lift analysis with paired t-test, Wilcoxon, Welch, and Mann-Whitney fallbacks, plus bootstrap/analytic confidence intervals, power flags, and zero-inflation caveats for interpretable conclusions.
+          - id: chr_ci_psm
+            tags: [causal_inference]
+            priority: 1
+            text: Developed propensity-score and nearest-neighbor matching with exact-match constraints, calipers, treatment rules, and SMD balance diagnostics to enable credible causal attribution under weak or missing control cohorts.
+          - id: chr_ci_product
+            tags: [mlops]
+            priority: 1
+            text: Productized the workflow through Pydantic/TypeScript contracts, EDA profiling, business-readable artifacts, and SQLite-backed project/experiment persistence with reproducible audit records, reducing manual analysis handoffs.
+
+  - id: zs
+    org: ZS Associates, Pune
+    designation: Decision Analytics Associate Consultant – Data Science & AI
+    dates: July 2023 – Dec 2025
+    min_projects: 2
+    max_projects: 4
+    projects:
+      - id: zs_nba
+        title: Omnichannel Orchestration (Next Best Action)
+        tags: [marketing_analytics, recommender]
+        priority: 3
+        min_bullets: 1
+        max_bullets: 3
+        bullets:
+          - id: zs_nba_engine
+            tags: [optimization, machine_learning]
+            priority: 2
+            text: Delivered a Neural Network (CNN) + Genetic Algorithm engine with a regression-based sequence evaluation layer on continuous sales targets, driving a 10–15% sales uplift.
+          - id: zs_nba_mentor
+            tags: []
+            priority: 0
+            text: Mentored 2 juniors and led project execution end-to-end, ensuring timely delivery.
+          - id: zs_nba_client
+            tags: [leadership]
+            priority: 0
+            text: Acted as primary client lead for implementation and alignment.
+
+      - id: zs_mmm_pipeline
+        title: Marketing Mix Modeling (MMM) MLOps Pipeline
+        tags: [marketing_analytics]
+        priority: 2
+        min_bullets: 1
+        max_bullets: 3
+        bullets:
+          - id: zs_mmm_scale
+            tags: [data_pipelines, optimization]
+            priority: 2
+            text: Scaled MMM pipeline for 3 brand–geography combinations enabling 20+ scenario simulations.
+          - id: zs_mmm_mlflow
+            tags: [leadership]
+            priority: 1
+            text: Guided 2 juniors on modular design and MLflow tracking, reducing rework by 20%.
+          - id: zs_mmm_stakeholders
+            tags: []
+            priority: 0
+            text: Collaborated with 10+ stakeholders to accelerate adoption and execution.
+
+      - id: zs_personalization
+        title: Predictive Content Personalization (Email)
+        tags: [marketing_analytics, machine_learning]
+        priority: 2
+        min_bullets: 1
+        max_bullets: 3
+        bullets:
+          - id: zs_pers_models
+            tags: [machine_learning]
+            priority: 2
+            text: Built Random Forest and Gradient Boosting (LightGBM/XGBoost) ensemble models improving customer engagement by 8% across targeted segments.
+          - id: zs_pers_optuna
+            tags: [machine_learning]
+            priority: 1
+            text: Applied Optuna tuning to achieve 10% higher model accuracy.
+          - id: zs_pers_ab
+            tags: [incrementality, causal_inference]
+            priority: 2
+            text: Designed and executed A/B testing and hypothesis-testing experiments, delivering 12% conversion lift and 10% ROI improvement through targeted personalization.
+
+      - id: zs_affinity
+        title: Promotional Affinity Monitoring (Recommender Systems)
+        tags: [recommender, marketing_analytics]
+        priority: 1
+        min_bullets: 1
+        max_bullets: 2
+        bullets:
+          - id: zs_aff_models
+            tags: [machine_learning, mlops]
+            priority: 2
+            text: Built and deployed collaborative-filtering recommender models improving affinity prediction by 25%.
+          - id: zs_aff_conversion
+            tags: [recommender]
+            priority: 1
+            text: Boosted conversion by 15% and reduced development timelines by 80% with reusable pipelines.
+
+      - id: zs_clinical
+        title: Clinical Trial Success Prediction
+        tags: [pharma, nlp, deep_learning]
+        priority: 2
+        min_bullets: 1
+        max_bullets: 2
+        bullets:
+          - id: zs_ct_model
+            tags: [deep_learning, nlp, machine_learning]
+            priority: 2
+            text: Developed an end-to-end clinical-trial %PTS prediction POC leveraging transformer-based embedding models (BioBERT via Hugging Face + PyTorch) and PCA-reduced vector representations of clinical trial text, integrated with LightGBM for downstream classification.
+          - id: zs_ct_features
+            tags: [model_evaluation, machine_learning]
+            priority: 2
+            text: Engineered embedding-based semantic similarity features (cosine, Euclidean, cross-prompt) to enrich structured ML signals; tuned with Optuna, evaluated via AUC, precision/recall, F1, threshold tuning, and SHAP explainability, delivering ~0.77 test AUC and %PTS scoring outputs for portfolio-risk decision support.
+
+      - id: zs_achievements
+        title: Achievements
+        pinned: true          # always shown, last under this organisation, all bullets
+        bullets:
+          - id: zs_ach_campus_beats
+            text: Participated in the ZS Campus Beats Case Study Challenge by ZS Associates; ranked among the Top 150 teams nationwide (2022).
+          - id: zs_ach_promotion
+            text: Promoted from Decision Analytics Associate to Associate Consultant (Dec 2025).
+          - id: zs_ach_hackathon
+            text: Among Top 20 finalists in semesterly Advanced Data Science Hackathon conducted to drive competency and innovation in Data Science.
+
+technical_skills:   # frozen labels and items; rows and items are reordered by JD relevance
+  - label: Programming
+    items: [C++, Python, SQL, R]
+  - label: Data Engg
+    items: [Pandas, Hive, PySpark, SciPy, Statsmodels, Kedro]
+  - label: ML
+    items: [Scikit-learn, TensorFlow, Keras, LightGBM, XG Boost, PyTorch, Hugging Face Transformers]
+  - label: Algorithms
+    items: [Regression, Random Forest, Gradient Boosting (LightGBM/XGBoost), Neural Networks (CNN), Transformer Embeddings, Semantic Similarity, "Causal Inference (PSM, Test-Control)"]
+  - label: GenAI / Agents
+    items: [FastAPI, LangGraph, AWS Bedrock (Claude), Prompt Engineering]
+  - label: Cloud/MLOps
+    items: [Amazon EMR, EC2, SageMaker, S3, MLflow]
+  - label: Other
+    items: [Git, Databricks, Optuna]
+  - label: Tools
+    items: [MS Excel, MS Word]
+
+education:   # frozen
+  - National Institute of Technology (NIT), Durgapur, Bachelor of Technology, 2023
+  - Fundamentals of Building AI Agents from IBM, 2025
+  - "Dataiku Certifications: Core Designer, Advanced Designer, ML Practitioner, MLOps Practitioner, 2026"
+  - "MLOps with AWS – Bootcamp: Zero to Hero Series, Manifold AI Learning, 2026"
+
+positions_of_responsibility:   # frozen
+  - title: Training and Placement Coordinator, NIT Durgapur
+    bullets:
+      - Managed hiring drives for 30+ companies and coordinated placement logistics.
+      - Conducted 50+ mock interviews, boosting placement success rates.
+  - title: Head – Corporate Communications, Centre for Cognitive Activities, NIT Durgapur
+    bullets:
+      - Led sponsorship & event operations, increasing participation & funding by 30%.
+      - Built corporate partnerships, enhancing brand visibility & engagement.
+
+# ---------------------------------------------------------------------------------------------
+# PENDING: real work you've mentioned that isn't on this resume yet. Write each one in your own
+# words as a project under the right organisation, then delete it from this list.
+#   - Chryselys: deep learning engagement combining an LSTM, a dense network and embeddings
+#                (closes the "sequence models" gap for DL roles)
+#   - Chryselys: Bayesian MMM workflows with Google's Meridian (closes "Bayesian" gaps)
+#   - Chryselys: KPI anomaly detection pipeline in Dataiku (400+ monthly KPIs, MAD z-scores, LLM Mesh summaries)
+#   - Chryselys: key driver analysis + ARD/MRD data pipelines for an immunology brand
+#   - Rare-disease patient prediction on patient-level claims, lab and EMR data (which organisation?)
+#   - Snowflake / Snowflake Cortex AI (not in Technical Skills today)
+# ---------------------------------------------------------------------------------------------

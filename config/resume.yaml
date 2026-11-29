@@ -1,0 +1,35 @@
+# Resume engine policy. Content lives in resume_bank.yaml, vocabulary in aliases.yaml.
+# Everything below is tunable without code. Plugin names refer to classes registered in src/jobhunt/resume/.
+
+layout:
+  max_pages: 2            # a ceiling, never a target: nothing irrelevant is added to fill space
+  max_competencies: 8
+  min_competencies: 4     # trim_competencies never goes below this
+
+weights:
+  must: 3
+  nice: 1
+  priority: 0.5           # per priority point; only breaks ties
+
+style:
+  paper: a4
+  font: Source Sans 3
+  size_pt: 10
+  margin_x_cm: 1.6
+  margin_y_cm: 1.3
+  accent: "#215868"
+  project_color: "#1B3E50"
+
+fonts_dir: assets/fonts
+
+# Applied in order to each line whose kind the transform declares (see transforms.py).
+transforms: [synonym_swap, bold_must_haves, bold_must_skill_items]
+
+# All must pass or the build stops (see validate.py).
+validators: [bank_text, frozen_fields, numbers_subset]
+
+# Tried in order each time the page budget is exceeded (see fit.py).
+drop_steps: [redundant_bullet, low_value_project, positions_of_responsibility, trim_competencies, soft_min_bullets]
+
+# The first page-measuring renderer drives the fit loop; the rest just write files.
+renderers: [typst, markdown]

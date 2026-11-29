@@ -1,0 +1,21 @@
+{
+  "_note": "Stand-in for the scoring call's output on a fictional cross-archetype JD.",
+  "job_title": "Senior Applied Scientist, Causal ML & Deep Learning (Remote)",
+  "archetype": "dl",
+  "archetype_mix": {"dl": 0.5, "causal": 0.4, "genai": 0.1},
+  "jd_keywords": [
+    {"term": "deep learning", "importance": "must"},
+    {"term": "causal inference", "importance": "must"},
+    {"term": "PyTorch", "importance": "must"},
+    {"term": "marketing mix modeling", "importance": "must"},
+    {"term": "A/B testing", "importance": "must"},
+    {"term": "embeddings", "importance": "nice"},
+    {"term": "recommender systems", "importance": "nice"},
+    {"term": "LLM agents", "importance": "nice"},
+    {"term": "FastAPI", "importance": "nice"},
+    {"term": "Bayesian modeling", "importance": "nice"},
+    {"term": "uplift modeling", "importance": "nice"},
+    {"term": "Spark", "importance": "nice"},
+    {"term": "Kubernetes", "importance": "nice"}
+  ]
+}

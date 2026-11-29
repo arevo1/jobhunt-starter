@@ -1,0 +1,106 @@
+{
+  "job": "Senior Data Scientist, Marketing Science (Remote)",
+  "archetype_preference": [
+    "causal",
+    "pharma"
+  ],
+  "pages": 2,
+  "selected": {
+    "chryselys": {
+      "chr_campaign_impact": [
+        "chr_ci_backend",
+        "chr_ci_stats",
+        "chr_ci_psm"
+      ],
+      "chr_mmm_platform": [
+        "chr_mmm_backend",
+        "chr_budget_opt",
+        "chr_apis",
+        "chr_agentic"
+      ]
+    },
+    "zs": {
+      "zs_mmm_pipeline": [
+        "zs_mmm_scale",
+        "zs_mmm_mlflow",
+        "zs_mmm_stakeholders"
+      ],
+      "zs_personalization": [
+        "zs_pers_models",
+        "zs_pers_ab"
+      ],
+      "zs_nba": [
+        "zs_nba_engine",
+        "zs_nba_mentor",
+        "zs_nba_client"
+      ],
+      "zs_clinical": [
+        "zs_ct_model"
+      ],
+      "zs_achievements": [
+        "zs_ach_campus_beats",
+        "zs_ach_promotion",
+        "zs_ach_hackathon"
+      ]
+    }
+  },
+  "dropped_for_space": [],
+  "coverage_repairs": [],
+  "must_coverage": {
+    "media mix modeling": [
+      "chr_mmm_backend",
+      "zs_mmm_scale"
+    ],
+    "incrementality testing": [
+      "chr_ci_backend",
+      "chr_ci_stats",
+      "chr_mmm_backend",
+      "zs_pers_ab"
+    ],
+    "causal inference": [
+      "chr_ci_backend",
+      "chr_ci_stats",
+      "chr_ci_psm",
+      "zs_pers_ab"
+    ],
+    "Bayesian modeling": "missing"
+  },
+  "must_coverage_ratio": "3/4 in experience bullets",
+  "variant_map": {
+    "chr_ci_backend": "default",
+    "chr_ci_stats": "default",
+    "chr_ci_psm": "default",
+    "chr_mmm_backend": "default",
+    "chr_budget_opt": "default",
+    "chr_apis": "default",
+    "chr_agentic": "default",
+    "zs_mmm_scale": "default",
+    "zs_mmm_mlflow": "default",
+    "zs_mmm_stakeholders": "default",
+    "zs_pers_models": "default",
+    "zs_pers_ab": "default",
+    "zs_nba_engine": "default",
+    "zs_nba_mentor": "default",
+    "zs_nba_client": "default",
+    "zs_ct_model": "default"
+  },
+  "competencies": [
+    "Causal Inference & Experimentation (A/B Testing)",
+    "Experimentation & A/B Testing",
+    "Cross-Functional Collaboration",
+    "Advanced Predictive Modeling & Machine Learning",
+    "GenAI Agents, LLM Workflows & Recommendation Systems",
+    "Statistical Analysis & Hypothesis Testing",
+    "Transformer Embeddings & Semantic Feature Engineering",
+    "Data Engineering & Pipeline Automation"
+  ],
+  "substitutions": [
+    "MMM → media mix modeling"
+  ],
+  "gaps": [
+    "dbt",
+    "Looker",
+    "Bayesian modeling",
+    "key driver analysis"
+  ]
+}
