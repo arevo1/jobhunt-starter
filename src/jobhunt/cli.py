@@ -16,12 +16,12 @@ import typer
 
 from jobhunt.config import PLUGIN_KINDS, AppConfig, ConfigError, load_all
 from jobhunt.core import registry
-from jobhunt.core.stage import Stage, run_pipeline
+from jobhunt.core.stage import Stage, StageResult, run_pipeline
 from jobhunt.llm.budget import Budget, daily_totals
 from jobhunt.runtime import SystemClock, db_url, load_dotenv, open_run
 from jobhunt.stages.tailor import TailorStage
 from jobhunt.storage.db import Database
-from jobhunt.storage.models import JobStatus, Score
+from jobhunt.storage.models import Job, JobStatus, Score
 from jobhunt.storage.repos import JobRepo, LedgerRepo, ScoreRepo
 
 app = typer.Typer(no_args_is_help=True, add_completion=False,
@@ -120,18 +120,31 @@ def run_cmd(ctx: typer.Context,
 
 def _run_stages(paths: Paths, cfg: AppConfig, stages: list[str] | Stage, *, command: str,
                 dry_run: bool = False) -> None:
-    """Run stages (names, or one stage built with arguments) in one RunContext, print each StageResult,
-    write the manifest; exit 1 if any failed."""
+    """Run stages (names, or one stage built with arguments) in one RunContext, print a summary table of the
+    StageResults, today's LLM spend and the manifest path; exit 1 if any stage failed."""
     with open_run(cfg, data_dir=paths.data_dir, dry_run=dry_run) as run:
         results = run_pipeline(run.ctx, stages) if isinstance(stages, list) else [stages.run(run.ctx)]
         manifest = run.write_manifest(results, command=command)
-    for r in results:
-        typer.echo(f"{r.stage:<10} processed={r.processed} skipped={r.skipped} errors={len(r.errors)}")
-        for line in [*r.errors, *r.notes]:
-            typer.echo(f"    {line}")
+        budget = run.ctx.services["llm"].budget
+        spent, cap = budget.today_spend(), budget.daily_cap_usd
+    for line in results_table(results):
+        typer.echo(line)
+    typer.echo(f"LLM spend today: ${spent:.4f} of ${cap:.2f} daily cap" + (" (dry run: fake LLM)" if dry_run else ""))
     typer.echo(f"Manifest: {manifest}")
     if not all(r.ok for r in results):
         raise typer.Exit(1)
+
+
+def results_table(results: list[StageResult]) -> list[str]:
+    """One row per stage, then each stage's errors and notes (the why behind the numbers)."""
+    lines = [f"{'stage':<10} {'result':<6} {'processed':>9} {'skipped':>7} {'errors':>6}"]
+    lines += [f"{r.stage:<10} {'ok' if r.ok else 'FAILED':<6} {r.processed:>9} {r.skipped:>7} {len(r.errors):>6}"
+              for r in results]
+    for r in results:
+        if r.errors or r.notes:
+            lines.append(f"{r.stage}:")
+            lines += [f"    error: {e}" for e in r.errors] + [f"    {n}" for n in r.notes]
+    return lines
 
 
 @app.command()
@@ -181,11 +194,38 @@ def tailor(ctx: typer.Context,
         _run_stages(paths, cfg, ["tailor"], command="tailor --all-shortlisted")
         return
     with _repos(paths) as (jobs, _):
-        matches = jobs.search(id_prefix=job_id, limit=2)
+        job = _one_job(jobs, job_id)
+    _run_stages(paths, cfg, TailorStage(job_ids=[job.id]), command=f"tailor {job.id}")
+
+
+@app.command()
+@config_errors_exit
+def draft(ctx: typer.Context,
+          dry_run: Annotated[bool, typer.Option("--dry-run", help="Fake LLM (no spend).")] = False):
+    """Write a cover note + referral DM for tailored jobs (best score first, max_drafts_per_day a day)."""
+    paths: Paths = ctx.obj
+    _run_stages(paths, load_all(paths.config_dir), ["draft"], command="draft --dry-run" if dry_run else "draft",
+                dry_run=dry_run)
+
+
+@app.command()
+@config_errors_exit
+def digest(ctx: typer.Context,
+           dry_run: Annotated[bool, typer.Option("--dry-run", help="Write data/outputs/digest_<date>.html instead "
+                                                                    "of sending.")] = False):
+    """Send today's digest through every notifier in profile.yaml digest.notifiers."""
+    paths: Paths = ctx.obj
+    _run_stages(paths, load_all(paths.config_dir), ["digest"], command="digest --dry-run" if dry_run else "digest",
+                dry_run=dry_run)
+
+
+def _one_job(jobs: JobRepo, id_prefix: str) -> Job:
+    """The job a unique id prefix names; exit 1 when none or several match."""
+    matches = jobs.search(id_prefix=id_prefix, limit=2)
     if len(matches) != 1:
-        typer.echo(f"{'no job' if not matches else 'more than one job'} matches {job_id!r}", err=True)
+        typer.echo(f"{'no job' if not matches else 'more than one job'} matches {id_prefix!r}", err=True)
         raise typer.Exit(1)
-    _run_stages(paths, cfg, TailorStage(job_ids=[matches[0].id]), command=f"tailor {matches[0].id}")
+    return matches[0]
 
 
 @contextmanager
@@ -248,11 +288,7 @@ def _list_scored(paths: Paths, min_score: int, status: JobStatus | None, limit: 
 def show(ctx: typer.Context, job_id: Annotated[str, typer.Argument(help="Job id, or a unique prefix of it.")]):
     """One job in full: fields, status history and description."""
     with _repos(ctx.obj) as (jobs, scores):
-        matches = jobs.search(id_prefix=job_id, limit=2)
-        if len(matches) != 1:
-            typer.echo(f"{'no job' if not matches else 'more than one job'} matches {job_id!r}", err=True)
-            raise typer.Exit(1)
-        j = matches[0]
+        j = _one_job(jobs, job_id)
         history = jobs.history(j.id)
         latest = scores.latest(j.id)
     salary = (f"{j.salary_min or '?'}-{j.salary_max or '?'} {j.salary_currency or ''}".strip()
@@ -270,6 +306,22 @@ def show(ctx: typer.Context, job_id: Annotated[str, typer.Argument(help="Job id,
         typer.echo(line)
     typer.echo("")
     typer.echo(j.description or "(no description)")
+
+
+@app.command("status")
+def status_cmd(ctx: typer.Context,
+               job_id: Annotated[str, typer.Argument(help="Job id, or a unique prefix of it.")],
+               new_status: Annotated[JobStatus, typer.Argument(case_sensitive=False, help="e.g. APPLIED, INTERVIEW.")],
+               note: Annotated[str | None, typer.Option(help="Why, kept in the job's status history.")] = None):
+    """Move a job to a new status (APPLIED, INTERVIEW, REJECTED, OFFER, SKIPPED, ...), recorded with the note."""
+    with _repos(ctx.obj) as (jobs, _):
+        job = _one_job(jobs, job_id)
+        old = job.status
+        event = jobs.set_status(job, new_status.value, note=note)
+    if event is None:
+        typer.echo(f"{job.id[:10]}  already {old}")
+    else:
+        typer.echo(f"{job.id[:10]}  {old} -> {new_status.value}" + (f"  ({note})" if note else ""))
 
 
 def _score_lines(s: Score | None) -> list[str]:

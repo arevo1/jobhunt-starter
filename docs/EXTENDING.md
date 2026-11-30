@@ -118,7 +118,7 @@ Leave a comment with the API/terms URL you checked and the date. A board that se
 
 **Stage:** `stages/<name>.py` with `@register("stage", "<name>")`, a `name` and `run(ctx) -> StageResult`. Get services from `ctx.services` (db, llm, clock, notifier). Insert the name into `pipeline.stages`. Stages must be idempotent: they select work by DB status, so re-runs are safe. Example: a `followups` stage that flags APPLIED jobs older than 7 days with no reply.
 
-**Notifier:** `notify/<name>.py` with `@register("notifier", "<name>")` and `send(subject, html, attachments)`. Add it to `digest.notifiers`.
+**Notifier:** `notify/<name>.py` with `@register("notifier", "<name>")`, a `name`, `__init__(self, deps: NotifierDeps)` (config, outputs dir, clock) and `send(subject, html, attachments) -> str | None` (attachments are `Attachment(filename, path)`; return a short "where it went" line for the run summary). Read credentials from the environment inside `send`, not `__init__`: every command builds the notifiers, only the digest sends. Add the name to `digest.notifiers` and import the module in `plugins.py`. A dry run builds only the `file` notifier, so a new channel never fires during `--dry-run`. Example: a `telegram` notifier that posts the subject plus a link-free summary and uploads the PDFs. Test it the way `tests/test_notify.py` tests email (patch the client) and `tests/test_digest.py` shows config alone is enough.
 
 **Scoring field / contract change:** edit `ScoreResult` (or another model) in `core/contracts.py`, bump `CONTRACT_VERSION`, write an ADR, and update the prompt template, every producer/consumer and the tests in the same change.
 

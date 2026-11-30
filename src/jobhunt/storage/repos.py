@@ -3,7 +3,7 @@
 what it already recorded (stages are idempotent and resume from DB state)."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from typing import Protocol
 
 from sqlalchemy import func
@@ -21,6 +21,11 @@ def to_utc(dt: datetime) -> datetime:
     if dt.utcoffset() is None:
         raise ValueError(f"naive datetime {dt.isoformat()}: pass a timezone-aware value")
     return dt.astimezone(UTC)
+
+
+def local_day_start(now: datetime) -> datetime:
+    """Midnight at the start of `now`'s local day. "Today" (draft cap, digest) is the injected clock's local day."""
+    return datetime.combine(now.date(), time(), tzinfo=now.tzinfo)
 
 
 def _empty(value) -> bool:
@@ -107,6 +112,13 @@ class JobRepo(_Repo):
         job.status = new
         return self._save(event, job)
 
+    def events_since(self, since: datetime) -> list[StatusEvent]:
+        q = select(StatusEvent).where(StatusEvent.ts >= to_utc(since)).order_by(StatusEvent.ts, StatusEvent.id)
+        return list(self.session.exec(q))
+
+    def count_scraped_since(self, since: datetime) -> int:
+        return self.session.exec(select(func.count()).select_from(Job).where(Job.scraped_at >= to_utc(since))).one()
+
     def history(self, job_id: str) -> list[StatusEvent]:
         q = select(StatusEvent).where(StatusEvent.job_id == job_id).order_by(StatusEvent.ts, StatusEvent.id)
         return list(self.session.exec(q))
@@ -125,13 +137,23 @@ class ScoreRepo(_Repo):
         q = select(Score).where(Score.job_id == job_id).order_by(Score.created_at, Score.id)
         return list(self.session.exec(q))
 
-    def scored(self, *, min_score: int = 0, status: str | None = None, limit: int | None = None) -> list[tuple[Job, Score]]:
-        """(job, its newest LLM score) with llm_score >= min_score, best first."""
+    def ranked_since(self, since: datetime) -> int:
+        """Jobs the rank stage embedded since `since`, kept or ranked out (a row with embed_sim and no LLM fields)."""
+        q = (select(func.count(func.distinct(Score.job_id)))
+             .where(Score.created_at >= to_utc(since), Score.embed_sim.is_not(None), Score.llm_score.is_(None)))
+        return self.session.exec(q).one()
+
+    def scored(self, *, min_score: int = 0, status: str | None = None, limit: int | None = None,
+               since: datetime | None = None) -> list[tuple[Job, Score]]:
+        """(job, its newest LLM score) with llm_score >= min_score, best first; with `since`, only jobs whose
+        newest LLM score is that recent."""
         newest = (select(func.max(Score.id)).where(Score.llm_score.is_not(None)).group_by(Score.job_id)).scalar_subquery()
         q = (select(Job, Score).join(Score, Score.job_id == Job.id)
              .where(Score.id.in_(newest), Score.llm_score >= min_score))
         if status is not None:
             q = q.where(Job.status == JobStatus(status).value)
+        if since is not None:
+            q = q.where(Score.created_at >= to_utc(since))
         q = q.order_by(Score.llm_score.desc(), Job.id).limit(limit)
         return list(self.session.exec(q).all())
 
@@ -159,6 +181,14 @@ class DraftRepo(_Repo):
             return self.add(Draft(job_id=job_id, **fields))
         for name, value in fields.items():
             setattr(draft, name, value)
+        return self._save(draft)
+
+    def save_notes(self, job_id: str, *, cover_note: str, referral_dm: str) -> Draft:
+        """Put the drafting model's notes on the job's newest draft (the one the tailor stage started)."""
+        draft = self.for_job(job_id)
+        if draft is None:
+            raise ValueError(f"job {job_id} has no draft to add notes to (run tailor first)")
+        draft.cover_note, draft.referral_dm = cover_note, referral_dm
         return self._save(draft)
 
 

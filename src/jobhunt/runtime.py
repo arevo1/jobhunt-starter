@@ -14,10 +14,10 @@ from pathlib import Path
 
 import jobhunt
 from jobhunt.config import AppConfig
-from jobhunt.core import registry
 from jobhunt.core.contracts import CONTRACT_VERSION
 from jobhunt.core.stage import RunContext, StageResult
 from jobhunt.llm.client import Budget, make_llm
+from jobhunt.notify.base import NotifierDeps, build_notifiers
 from jobhunt.storage.db import DEFAULT_DB_FILE, Database, sqlite_url
 from jobhunt.storage.repos import LedgerRepo
 
@@ -67,9 +67,11 @@ def open_run(config: AppConfig, *, data_dir: Path | str = "data", dry_run: bool 
              clock=None) -> Iterator[Run]:
     """Create the DB if needed and yield a Run whose RunContext has services {"db", "llm", "clock",
     "notifier", "outputs", "root"}. "notifier" is the list of configured notifier plugins (digest.notifiers),
-    in order; "outputs" is <data_dir>/outputs (one folder per job); "root" is the repo root (bundled fonts)."""
+    in order, or only the file notifier in a dry run; "outputs" is <data_dir>/outputs (one folder per job, plus
+    dry-run digests); "root" is the repo root (bundled fonts)."""
     clock = clock or SystemClock()
     data_dir = Path(data_dir)
+    outputs = data_dir / "outputs"
     db = Database(db_url(data_dir))
     db.create_all()
     try:
@@ -80,8 +82,9 @@ def open_run(config: AppConfig, *, data_dir: Path | str = "data", dry_run: bool 
                 "db": db,
                 "llm": make_llm(config, ledger, budget, dry_run=dry_run),
                 "clock": clock,
-                "notifier": registry.build("notifier", config.profile.digest.notifiers, config),
-                "outputs": data_dir / "outputs",
+                "notifier": build_notifiers(config.profile.digest.notifiers, NotifierDeps(config, outputs, clock),
+                                            dry_run=dry_run),
+                "outputs": outputs,
                 "root": ROOT,
             }
             started = clock.now()

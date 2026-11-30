@@ -25,6 +25,11 @@ DEFAULT_RESPONSES: dict[str, Canned] = {
         "missing_must_haves": [], "remote_eligible_from_india": "unclear",
         "reasons": ["fake: canned dry-run score"],
     },
+    "DraftNotes": {                                     # no digits, so it always passes the draft number check
+        "cover_note": "fake: canned dry-run cover note. A real run asks the drafting model for a note built only "
+                      "from the tailored resume bullets and this posting.",
+        "referral_dm": "fake: canned dry-run referral message asking an employee for a referral to this role.",
+    },
 }
 
 

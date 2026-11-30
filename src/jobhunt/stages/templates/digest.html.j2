@@ -1,0 +1,75 @@
+{#- Daily digest email (SPEC §7 "Digest"), rendered by jobhunt.stages.digest with autoescaping on: every value
+    from a posting is escaped. Inline styles only, because mail clients drop <style> blocks. -#}
+{% set muted = "color:#5b6b73;" %}
+{% macro usd(x) %}${{ "%.4f" | format(x) }}{% endmacro %}
+{% macro terms(items) %}{{ items | join(", ") if items else "none" }}{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f5f6;color:#1d2a30;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;">
+<div style="max-width:720px;margin:0 auto;padding:16px;">
+
+<h1 style="font-size:20px;margin:4px 0 2px;color:#215868;">Job digest · {{ s.day.isoformat() }}</h1>
+<p style="margin:0 0 14px;{{ muted }}font-size:13px;">{{ cards | length }} job(s) below · {{ attachments | length }} tailored resume(s) attached</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #dde3e6;">
+<tr>
+{% for label, value in [("scraped", s.scraped), ("filtered out", s.filtered_out), ("ranked", s.ranked), ("scored", s.scored), ("shortlisted", s.shortlisted), ("drafted", s.drafted)] %}
+<td style="padding:10px 4px;text-align:center;border-left:1px solid #eef1f2;">
+<div style="font-size:20px;font-weight:600;">{{ value }}</div>
+<div style="font-size:12px;{{ muted }}">{{ label }}</div>
+</td>
+{% endfor %}
+</tr>
+</table>
+
+<p style="margin:10px 0 4px;">LLM spend today: <b>{{ usd(s.spent_usd) }}</b> of the {{ "$%.2f" | format(s.cap_usd) }} daily cap{% if s.spend %}
+<span style="{{ muted }}">({% for t in s.spend %}{{ t.purpose }} {{ usd(t.cost_usd) }} over {{ t.calls }} call(s){{ " · " if not loop.last }}{% endfor %})</span>{% endif %}</p>
+{% if s.budget_stops %}
+<div style="margin:8px 0;padding:8px 12px;background:#fff6e0;border:1px solid #f0d58c;">
+<b>The daily budget stopped work in this run:</b>
+<ul style="margin:4px 0 0;padding-left:18px;">{% for stop in s.budget_stops %}<li>{{ stop }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if s.waiting %}
+<p style="margin:4px 0;{{ muted }}">Waiting for the next run: {{ s.waiting | join(" · ") }}</p>
+{% endif %}
+
+{% if not cards %}
+<p style="margin:20px 0;">No jobs were scored or drafted today.</p>
+{% endif %}
+{% for card in cards %}
+{% set j = card.job %}
+<div style="background:#ffffff;border:1px solid #dde3e6;border-left:4px solid {{ '#215868' if card.attachment or (card.draft and card.draft.cover_note) else '#b8c4ca' }};margin:16px 0;padding:12px 16px;">
+<div style="font-size:12px;{{ muted }}">#{{ card.rank }} · {{ j.status }}{% if card.attachment %} · resume attached as {{ card.attachment.filename }}{% endif %}</div>
+<h2 style="font-size:17px;margin:4px 0 2px;">{% if card.url %}<a href="{{ card.url }}" style="color:#215868;text-decoration:none;">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</h2>
+<div>{{ j.company }} · {{ "remote" if j.is_remote else (j.location or "location not stated") }}</div>
+<p style="margin:8px 0 6px;"><b style="font-size:16px;">{{ card.score.llm_score }}</b>/100 · <b>{{ card.score.decision }}</b> · remote from India: {{ card.score.remote_eligible_from_india }} · {% for name, weight in card.mix %}{{ name }} {{ (weight * 100) | round | int }}%{{ " · " if not loop.last }}{% endfor %}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+<tr><td style="padding:2px 12px 2px 0;{{ muted }}vertical-align:top;white-space:nowrap;">Must-haves</td><td style="padding:2px 0;"><b>{{ card.coverage }}</b> · {{ terms(card.musts) }}</td></tr>
+<tr><td style="padding:2px 12px 2px 0;{{ muted }}vertical-align:top;white-space:nowrap;">Missing</td><td style="padding:2px 0;">{{ terms(card.missing) }}</td></tr>
+{% if card.gaps is not none %}
+<tr><td style="padding:2px 12px 2px 0;{{ muted }}vertical-align:top;white-space:nowrap;">Gaps</td><td style="padding:2px 0;">{{ terms(card.gaps) }}{% if card.gaps %} <span style="{{ muted }}">(no evidence anywhere in the bank)</span>{% endif %}</td></tr>
+{% endif %}
+</table>
+{% if card.score.reasons %}
+<ul style="margin:8px 0;padding-left:18px;">{% for reason in card.score.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+{% endif %}
+{% if card.draft and card.draft.cover_note %}
+<div style="margin:10px 0 0;font-size:12px;font-weight:600;color:#215868;text-transform:uppercase;letter-spacing:.04em;">Cover note</div>
+<div style="margin:4px 0;padding:8px 10px;background:#f6f8f9;white-space:pre-wrap;">{{ card.draft.cover_note }}</div>
+<div style="margin:10px 0 0;font-size:12px;font-weight:600;color:#215868;text-transform:uppercase;letter-spacing:.04em;">Referral DM</div>
+<div style="margin:4px 0;padding:8px 10px;background:#f6f8f9;white-space:pre-wrap;">{{ card.draft.referral_dm }}</div>
+{% endif %}
+<div style="margin-top:8px;font-size:12px;{{ muted }}">After applying: <code>jobhunt status {{ j.id[:10] }} APPLIED</code></div>
+</div>
+{% endfor %}
+
+<p style="margin:20px 0 0;font-size:12px;{{ muted }}">Run {{ run_id }} · cover notes and DMs are drafts: read them before sending.</p>
+</div>
+</body>
+</html>

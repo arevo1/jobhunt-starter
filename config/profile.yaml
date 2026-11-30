@@ -32,12 +32,12 @@ budget:
 # Plugin lists start empty and grow as each build prompt registers its plugins. Every name must
 # resolve in the registry, so listing one before it exists fails `jobhunt init` on purpose.
 digest:
-  to: "me@example.com"
+  to: "me@example.com"            # set your own address: the email notifier refuses this placeholder
   top_n: 10
-  notifiers: []                   # target: [email]
+  notifiers: [email]              # notifier plugins, in order; `--dry-run` uses only `file` (data/outputs/digest_<date>.html)
 
 pipeline:
-  stages: [scrape, filter, rank, score, tailor]   # target: [scrape, filter, rank, score, tailor, draft, digest]
+  stages: [scrape, filter, rank, score, tailor, draft, digest]   # stage plugins, in order
 
 search_sources: [jobspy, remotive, remoteok, himalayas]   # source plugins, run in this order
 

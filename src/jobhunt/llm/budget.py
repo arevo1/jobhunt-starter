@@ -56,10 +56,13 @@ def estimate_cost(spec: ModelSpec, prompt_chars: int, output_tokens: int | None 
 
 
 class Budget:
+    """One per run. `refusals` lists every call it refused in this run, so the digest can say why work stopped."""
+
     def __init__(self, ledger: SpendSource, daily_cap_usd: float, clock: Clock):
         self.ledger = ledger
         self.daily_cap_usd = daily_cap_usd
         self.clock = clock
+        self.refusals: list[str] = []
 
     def today_spend(self) -> float:
         now = self.clock.now()
@@ -71,8 +74,10 @@ class Budget:
     def require(self, estimate: float, what: str) -> None:
         spent = self.today_spend()
         if spent + estimate > self.daily_cap_usd:
-            raise BudgetExceeded(f"{what}: today's spend ${spent:.4f} + estimate ${estimate:.4f} would exceed "
-                                 f"the daily cap ${self.daily_cap_usd:.2f}")
+            message = (f"{what}: today's spend ${spent:.4f} + estimate ${estimate:.4f} would exceed "
+                       f"the daily cap ${self.daily_cap_usd:.2f}")
+            self.refusals.append(message)
+            raise BudgetExceeded(message)
 
 
 @dataclass(frozen=True)
