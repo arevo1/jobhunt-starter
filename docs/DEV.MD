@@ -3,6 +3,82 @@
 Notes on what each build step delivered and how it was checked. Design decisions live in `DECISIONS.md` and
 user-visible changes in `CHANGELOG.md`; this file records verification and open items.
 
+## ⚑ Next steps and priorities (as of 2026-11-30)
+
+This list gathers the open items from every prompt below, checked against the repo on 2026-11-30. The build is
+finished and all seven stages are wired up, but **nothing has run against the real services yet**:
+
+- There is no `.env`.
+- The LLM ledger is empty ($0 spent).
+- The real database holds only scrape and filter output: 365 NEW and 79 FILTERED_OUT.
+- There is no `data/labels.csv`.
+
+Work top to bottom: each P0 either blocks the P1 checks or puts real data at risk.
+
+### P0: blockers and risks
+
+1. **CI is failing (new finding).** The code is pushed (`master` matches `origin/master`). The `check` workflow
+   failed on both pushed commits (`74aa69a`, `72b5878`): `make install` succeeds and then `make check` exits with
+   code 2. The log needs a signed-in GitHub session, so the cause isn't known yet. Locally, ruff and pytest pass on
+   Windows, so the cause is probably Linux-specific or in the CI environment. **Next:** open the failed run in the
+   repo's Actions tab, read the `make check` step, then reproduce the failure in a failing test and fix it.
+2. **No credentials, so nothing real can run.** Copy `.env.example` to `.env`, then fill in `AWS_REGION` with an
+   AWS profile or keys, plus `SMTP_USER` and `SMTP_PASSWORD` (a Gmail app password). Set `digest.to` in
+   `config/profile.yaml`; the email notifier refuses the placeholder address. Every P1 item waits on this.
+3. **Dry runs overwrite the real database.** `jobhunt run --dry-run`, `make local-dry-run` and `make dry-run`
+   (which mounts the real `data/` read-write) all store the fake scores. They also move jobs to DRAFTED with fake
+   cover notes, and a real run never drafts those jobs afterwards. **Until this is fixed**, always pass
+   `--data-dir <scratch>` to a dry run. **The fix:** a code change so that dry runs work on a throwaway copy of
+   the database, starting with a failing test.
+4. **Six jobs are still wrongly filtered.** They were dropped by the years-parser bugs fixed in prompt 3, and they
+   are still FILTERED_OUT. Restore them **before the first real `rank`** so they are included in the ranking:
+   `jobhunt status <id> NEW` for `36da022e3e`, `f4aec1ec07`, `44a3738518`, `6b1c16ee99`, `4f3c1f6eec` and
+   `7441be573d`, then run `jobhunt filter`. The last two are Assistant Professor postings, which may rightly stay
+   out: skip them with `SKIPPED` instead.
+
+### P1: unchecked "done when" items (need P0 #2)
+
+5. **Confirm the Bedrock model ids in the AWS console:**
+   - Scoring: `global.anthropic.claude-haiku-4-5-20251001-v1:0`.
+   - Drafting: Sonnet 4.5 (`global.anthropic.claude-sonnet-4-5-20250929-v1:0`), a stand-in for the newest Sonnet.
+     For Sonnet 5.x, also set `tool_choice: auto`.
+
+   Then run `scripts/bedrock_smoke.py` twice. The second run should be a $0 cache hit, which `jobhunt cost --days 1`
+   should show.
+6. **The first real day, one stage at a time:**
+   1. `jobhunt rank && jobhunt score`. Check that at most 40 jobs were scored, that the cost is about $0.20 or less,
+      and that the top 10 make sense (`jobhunt list --min-score 0 --limit 10`).
+   2. `jobhunt tailor --all-shortlisted`.
+   3. `jobhunt run`. The email should arrive with up to 5 PDFs, and the day should cost ≲ ₹30.
+7. **Check that the scores are worth trusting:** label 30 jobs with `jobhunt label`, then confirm that
+   `jobhunt eval` shows precision@10 of 0.70 or more.
+8. **Set up the schedule on the machine that will run it:**
+   - Linux: `scripts/cron.example`. On Debian/Ubuntu, use the 02:00 UTC line.
+   - macOS: launchd, as described in the README.
+   - Windows: there are no instructions yet. It would need a Task Scheduler job that calls `docker run` directly.
+
+### P2: quality and upkeep
+
+9. **Split `src/jobhunt/cli.py`.** It is 417 lines, over the ~300-line guideline (SPEC §10.5), and has grown with
+   every prompt since prompt 4.
+10. **Fill the gaps in the resume bank.** You add these to `config/resume_bank.yaml` by hand:
+    - Missing work: LSTM/sequence models, Meridian/Bayesian MMM, the anomaly pipeline, key driver analysis and
+      rare-disease prediction.
+    - Variants: no bullet has `variants` yet, so choosing a framing per bullet never takes effect.
+11. **Improve scrape yield:**
+    - LinkedIn returns 429s.
+    - Naukri returns 406s.
+    - Google Jobs returns nothing.
+    - Remotive returns 16 stale jobs and Remote OK returns about one relevant job.
+
+    Consider dropping Remotive, and lowering `search.results_per_query` to shorten the ~27-minute run.
+12. **Update the CI actions.** `actions/checkout@v4` and `setup-python@v5` trigger a warning that Node 20 is
+    deprecated. Bump them when fixing P0 #1.
+13. **Known limits, low priority:**
+    - The years parser takes the largest floor when a posting lists alternative paths.
+    - Indeed's state-only locations ("TS, India") don't merge with the city version of the same job from other boards.
+    - Two openings with the same title at the same company in the same city get the same id.
+
 ## 2026-11-30 — Prompt 6: Docker, schedule, eval, CI
 
 The container runs the whole pipeline. All 264 tests pass and ruff is clean. On the Windows dev machine there is
