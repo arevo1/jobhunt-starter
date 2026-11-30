@@ -121,6 +121,20 @@ class ScoreRepo(_Repo):
         q = select(Score).where(Score.job_id == job_id).order_by(Score.created_at.desc(), Score.id.desc())
         return self.session.exec(q).first()
 
+    def for_job(self, job_id: str) -> list[Score]:
+        q = select(Score).where(Score.job_id == job_id).order_by(Score.created_at, Score.id)
+        return list(self.session.exec(q))
+
+    def scored(self, *, min_score: int = 0, status: str | None = None, limit: int | None = None) -> list[tuple[Job, Score]]:
+        """(job, its newest LLM score) with llm_score >= min_score, best first."""
+        newest = (select(func.max(Score.id)).where(Score.llm_score.is_not(None)).group_by(Score.job_id)).scalar_subquery()
+        q = (select(Job, Score).join(Score, Score.job_id == Job.id)
+             .where(Score.id.in_(newest), Score.llm_score >= min_score))
+        if status is not None:
+            q = q.where(Job.status == JobStatus(status).value)
+        q = q.order_by(Score.llm_score.desc(), Job.id).limit(limit)
+        return list(self.session.exec(q).all())
+
 
 class DraftRepo(_Repo):
     def add(self, draft: Draft) -> Draft:

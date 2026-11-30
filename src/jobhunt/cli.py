@@ -20,8 +20,8 @@ from jobhunt.core.stage import run_pipeline
 from jobhunt.llm.budget import Budget, daily_totals
 from jobhunt.runtime import SystemClock, db_url, load_dotenv, open_run
 from jobhunt.storage.db import Database
-from jobhunt.storage.models import JobStatus
-from jobhunt.storage.repos import JobRepo, LedgerRepo
+from jobhunt.storage.models import JobStatus, Score
+from jobhunt.storage.repos import JobRepo, LedgerRepo, ScoreRepo
 
 app = typer.Typer(no_args_is_help=True, add_completion=False,
                   help="Personal job-search pipeline: scrape -> score -> tailor -> draft -> digest.")
@@ -139,13 +139,37 @@ def scrape(ctx: typer.Context):
     _run_stages(paths, load_all(paths.config_dir), ["scrape"], command="scrape")
 
 
+@app.command("filter")
+@config_errors_exit
+def filter_cmd(ctx: typer.Context):
+    """Apply the profile.yaml filters to NEW jobs; failures become FILTERED_OUT with a reason."""
+    paths: Paths = ctx.obj
+    _run_stages(paths, load_all(paths.config_dir), ["filter"], command="filter")
+
+
+@app.command()
+@config_errors_exit
+def rank(ctx: typer.Context):
+    """Embed NEW jobs, keep the top ranking.keep_top_n_for_llm by similarity to the bank, rank out the rest."""
+    paths: Paths = ctx.obj
+    _run_stages(paths, load_all(paths.config_dir), ["rank"], command="rank")
+
+
+@app.command()
+@config_errors_exit
+def score(ctx: typer.Context):
+    """Score ranked-in jobs with the scoring model (within the daily budget) and shortlist the best."""
+    paths: Paths = ctx.obj
+    _run_stages(paths, load_all(paths.config_dir), ["score"], command="score")
+
+
 @contextmanager
-def _jobs(paths: Paths) -> Iterator[JobRepo]:
+def _repos(paths: Paths) -> Iterator[tuple[JobRepo, ScoreRepo]]:
     db = Database(db_url(paths.data_dir))
     db.create_all()
     try:
         with db.session() as s:
-            yield JobRepo(s, SystemClock())
+            yield JobRepo(s, SystemClock()), ScoreRepo(s, SystemClock())
     finally:
         db.engine.dispose()
 
@@ -160,9 +184,14 @@ def _when(dt: datetime | None) -> str:
 @app.command("list")
 def list_cmd(ctx: typer.Context,
              status: Annotated[JobStatus | None, typer.Option(help="Only jobs in this status.")] = None,
-             limit: Annotated[int, typer.Option(min=1, help="At most this many rows.")] = 50):
-    """Stored jobs, newest scraped first."""
-    with _jobs(ctx.obj) as jobs:
+             limit: Annotated[int, typer.Option(min=1, help="At most this many rows.")] = 50,
+             min_score: Annotated[int | None, typer.Option(min=0, max=100,
+                                                           help="Only scored jobs with llm_score >= N, best first.")] = None):
+    """Stored jobs, newest scraped first (or best score first with --min-score)."""
+    if min_score is not None:
+        _list_scored(ctx.obj, min_score, status, limit)
+        return
+    with _repos(ctx.obj) as (jobs, _):
         counts = jobs.count_by_status()
         rows = jobs.search(status=status.value if status else None, limit=limit)
     total = counts.get(status.value, 0) if status else sum(counts.values())
@@ -176,16 +205,31 @@ def list_cmd(ctx: typer.Context,
         typer.echo(f"(showing {len(rows)} of {total}; --limit for more)")
 
 
+def _list_scored(paths: Paths, min_score: int, status: JobStatus | None, limit: int) -> None:
+    with _repos(paths) as (_, scores):
+        rows = scores.scored(min_score=min_score, status=status.value if status else None)
+    typer.echo(f"{len(rows)} jobs with llm_score >= {min_score}" + (f" in {status.value}" if status else ""))
+    typer.echo(f"{'id':<10}  {'status':<12} {'score':>5} {'decision':<8} {'cov':>4} {'remote':<7} "
+               f"{'company':<28}  title")
+    for j, s in rows[:limit]:
+        typer.echo(f"{j.id[:10]}  {j.status:<12} {s.llm_score:>5} {s.decision or '-':<8} "
+                   f"{s.bank_coverage if s.bank_coverage is not None else 0:>4.2f} {s.remote_eligible_from_india or '-':<7} "
+                   f"{j.company[:28]:<28}  {j.title[:60]}")
+    if len(rows) > limit:
+        typer.echo(f"(showing {limit} of {len(rows)}; --limit for more)")
+
+
 @app.command()
 def show(ctx: typer.Context, job_id: Annotated[str, typer.Argument(help="Job id, or a unique prefix of it.")]):
     """One job in full: fields, status history and description."""
-    with _jobs(ctx.obj) as jobs:
+    with _repos(ctx.obj) as (jobs, scores):
         matches = jobs.search(id_prefix=job_id, limit=2)
         if len(matches) != 1:
             typer.echo(f"{'no job' if not matches else 'more than one job'} matches {job_id!r}", err=True)
             raise typer.Exit(1)
         j = matches[0]
         history = jobs.history(j.id)
+        latest = scores.latest(j.id)
     salary = (f"{j.salary_min or '?'}-{j.salary_max or '?'} {j.salary_currency or ''}".strip()
               if j.salary_min or j.salary_max else "-")
     for label, value in [("id", j.id), ("title", j.title), ("company", j.company),
@@ -197,8 +241,29 @@ def show(ctx: typer.Context, job_id: Annotated[str, typer.Argument(help="Job id,
         typer.echo(f"{label:<9} {value}")
     for e in history:
         typer.echo(f"{'history':<9} {_when(e.ts)} {e.from_status} -> {e.to_status}" + (f"  {e.note}" if e.note else ""))
+    for line in _score_lines(latest):
+        typer.echo(line)
     typer.echo("")
     typer.echo(j.description or "(no description)")
+
+
+def _score_lines(s: Score | None) -> list[str]:
+    if s is None:
+        return []
+    lines = [f"{'embed_sim':<9} {s.embed_sim:.3f}" if s.embed_sim is not None else f"{'embed_sim':<9} -"]
+    if s.llm_score is None:
+        return lines
+    mix = ", ".join(f"{k} {v:.2f}" for k, v in sorted(s.archetype_mix.items(), key=lambda kv: -kv[1]))
+    musts = [k["term"] for k in s.jd_keywords if k["importance"] == "must"]
+    nices = [k["term"] for k in s.jd_keywords if k["importance"] == "nice"]
+    lines += [(f"{'score':<9} {s.llm_score} {s.decision} | bank_coverage {s.bank_coverage:.2f} | "
+               f"remote from India: {s.remote_eligible_from_india} | {s.model}"),
+              f"{'mix':<9} {mix}",
+              f"{'musts':<9} {', '.join(musts) or '-'}" + (f"  (missing: {', '.join(s.missing_must_haves)})"
+                                                           if s.missing_must_haves else ""),
+              f"{'nice':<9} {', '.join(nices) or '-'}"]
+    lines += [f"{'reason':<9} {r}" for r in s.reasons]
+    return lines
 
 
 @app.command()

@@ -9,7 +9,7 @@ search:
   results_per_query: 50
 
 filters:
-  exclude_title_keywords: ["intern", "principal", "director", "staff", "sales"]
+  exclude_title_keywords: ["intern", "internship", "principal", "director", "staff", "sales"]   # whole words, case-insensitive
   exclude_companies: []
   exclude_description_patterns:   # case-insensitive regex
     - "\\bUS[- ]only\\b"
@@ -37,7 +37,7 @@ digest:
   notifiers: []                   # target: [email]
 
 pipeline:
-  stages: [scrape]                # target: [scrape, filter, rank, score, tailor, draft, digest]
+  stages: [scrape, filter, rank, score]   # target: [scrape, filter, rank, score, tailor, draft, digest]
 
 search_sources: [jobspy, remotive, remoteok, himalayas]   # source plugins, run in this order
 
