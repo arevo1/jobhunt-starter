@@ -1,0 +1,13 @@
+# jobhunt: full pipeline in Docker, daily at 07:30 IST. Install with `crontab -e` and paste the lines below,
+# after replacing /home/you/jobhunt with your clone. Build the image once first: `make build`.
+# Each run also writes data/runs/<run_id>/manifest.json; this log catches anything printed before that.
+#
+# CRON_TZ makes 07:30 mean 07:30 in India whatever the host clock says (cronie: Fedora, Arch, RHEL, Amazon
+# Linux). Debian/Ubuntu cron ignores CRON_TZ: there, check `date` and, if the host is on UTC, use the
+# commented 02:00 line instead (India has no daylight saving, so 07:30 IST is always 02:00 UTC).
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+CRON_TZ=Asia/Kolkata
+
+30 7 * * *  cd /home/you/jobhunt && make run >> data/cron.log 2>&1
+# 0 2 * * *  cd /home/you/jobhunt && make run >> data/cron.log 2>&1

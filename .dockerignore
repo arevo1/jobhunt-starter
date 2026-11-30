@@ -1,0 +1,14 @@
+# Secrets and personal data are mounted at run time, never baked into the image.
+.env
+data
+config
+out
+.git
+.github
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+*.egg-info
+tests
+reference

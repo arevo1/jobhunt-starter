@@ -17,6 +17,8 @@ import typer
 from jobhunt.config import PLUGIN_KINDS, AppConfig, ConfigError, load_all
 from jobhunt.core import registry
 from jobhunt.core.stage import Stage, StageResult, run_pipeline
+from jobhunt.eval.evaluate import LABELS_FILE, LabelError, evaluate, format_report, read_labels
+from jobhunt.eval.label import label_jobs, unlabeled
 from jobhunt.llm.budget import Budget, daily_totals
 from jobhunt.runtime import SystemClock, db_url, load_dotenv, open_run
 from jobhunt.stages.tailor import TailorStage
@@ -369,3 +371,47 @@ def cost(ctx: typer.Context,
     typer.echo(f"Total ({days} days): ${sum(r.cost_usd for r in rows):.4f} over {sum(r.calls for r in rows)} calls")
     cap = cfg.profile.budget.daily_usd_cap
     typer.echo(f"Today: ${today:.4f} of ${cap:.2f} daily cap" + (f" ({today / cap:.0%})" if cap else ""))
+
+
+LabelsOption = Annotated[Path | None, typer.Option("--labels", help="Labels CSV (default: <data-dir>/labels.csv).")]
+
+
+def _labels(paths: Paths, labels: Path | None) -> tuple[Path, dict]:
+    path = labels or paths.data_dir / LABELS_FILE
+    try:
+        return path, read_labels(path)
+    except LabelError as exc:
+        typer.echo(f"Labels error: {exc}", err=True)
+        raise typer.Exit(1) from None
+
+
+@app.command("eval")
+def eval_cmd(ctx: typer.Context, labels: LabelsOption = None):
+    """Compare my labels with the scoring model: precision@10, Spearman, decision agreement, worst misses."""
+    path, labelled = _labels(ctx.obj, labels)
+    if not labelled:
+        typer.echo(f"no labels in {path}; run `jobhunt label` first", err=True)
+        raise typer.Exit(1)
+    with _repos(ctx.obj) as (_, scores):
+        report = evaluate(labelled, scores.scored())
+    for line in format_report(report):
+        typer.echo(line)
+
+
+@app.command()
+def label(ctx: typer.Context, labels: LabelsOption = None,
+          limit: Annotated[int | None, typer.Option(min=1, help="Stop after this many labels.")] = None):
+    """Label scored jobs blind (best LLM score first), appending to labels.csv for `jobhunt eval`."""
+    path, labelled = _labels(ctx.obj, labels)
+    with _repos(ctx.obj) as (_, scores):
+        queue = unlabeled(scores.scored(), labelled)
+    typer.echo(f"{len(queue)} scored job(s) unlabelled; labels go to {path}")
+
+    def ask(prompt: str) -> str:
+        try:
+            return typer.prompt(prompt, default="", show_default=False)
+        except typer.Abort:          # Ctrl-C / Ctrl-D: stop; every answered job is already saved
+            return "q"
+
+    saved = label_jobs(queue, path, ask=ask, say=typer.echo, limit=limit)
+    typer.echo(f"{saved} label(s) saved; {len(queue) - saved} scored job(s) still unlabelled")
