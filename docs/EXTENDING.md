@@ -94,6 +94,27 @@ class DocxRenderer:
 ## Pipeline plugins (after the build prompts)
 
 **Job source:** `sources/<name>.py` with `@register("source", "<name>")` implementing `fetch(query, location, hours_old, limit) -> list[RawJob]`. Add the name to `search_sources` in `profile.yaml`. Test with fixture responses; tests never hit the network.
+```python
+# src/jobhunt/sources/myboard.py   (+ import it in src/jobhunt/plugins.py)
+from jobhunt.core.contracts import RawJob
+from jobhunt.core.registry import register
+from .base import SourceDeps, get_json, html_to_text
+
+@register("source", "myboard")
+class MyBoard:
+    name = "myboard"
+    remote_only = True          # each query once, location=None (skipped if search.remote_global is off)
+    min_interval_s = 2.0        # gap between this board's requests; the stage adds jitter
+
+    def __init__(self, deps: SourceDeps):     # deps.http (httpx.Client), deps.clock, deps.throttle
+        self.deps = deps
+
+    def fetch(self, query, location, hours_old, limit) -> list[RawJob]:
+        data = get_json(self.deps, "https://myboard.example/api", {"q": query})   # throttled; 429 → RateLimited
+        return [RawJob(source=self.name, company=j["company"], title=j["title"], url=j["url"], is_remote=True,
+                       description=html_to_text(j["html"])) for j in data["jobs"]][:limit]
+```
+Leave a comment with the API/terms URL you checked and the date. A board that serves its whole feed in one response can subclass `FeedSource` and implement `load_feed()`. It is then fetched once per run and matched locally. Test the adapter on an `httpx.MockTransport` (see `tests/test_sources.py`). The stage handles dedupe, backoff and failure isolation, so the adapter doesn't.
 
 **Stage:** `stages/<name>.py` with `@register("stage", "<name>")`, a `name` and `run(ctx) -> StageResult`. Get services from `ctx.services` (db, llm, clock, notifier). Insert the name into `pipeline.stages`. Stages must be idempotent: they select work by DB status, so re-runs are safe. Example: a `followups` stage that flags APPLIED jobs older than 7 days with no reply.
 

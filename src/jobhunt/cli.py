@@ -3,8 +3,12 @@ Stage commands arrive with their stages; this module never holds pipeline logic.
 from __future__ import annotations
 
 import functools
+import io
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from typing import Annotated
 
@@ -16,7 +20,8 @@ from jobhunt.core.stage import run_pipeline
 from jobhunt.llm.budget import Budget, daily_totals
 from jobhunt.runtime import SystemClock, db_url, load_dotenv, open_run
 from jobhunt.storage.db import Database
-from jobhunt.storage.repos import LedgerRepo
+from jobhunt.storage.models import JobStatus
+from jobhunt.storage.repos import JobRepo, LedgerRepo
 
 app = typer.Typer(no_args_is_help=True, add_completion=False,
                   help="Personal job-search pipeline: scrape -> score -> tailor -> draft -> digest.")
@@ -33,7 +38,16 @@ def main(ctx: typer.Context,
          config_dir: Annotated[Path, typer.Option(envvar="JOBHUNT_CONFIG_DIR", help="YAML config folder.")] = Path("config"),
          data_dir: Annotated[Path, typer.Option(envvar="JOBHUNT_DATA_DIR", help="DB, outputs, run manifests.")] = Path("data")):
     load_dotenv()
+    _utf8_when_piped()
     ctx.obj = Paths(config_dir, data_dir)
+
+
+def _utf8_when_piped() -> None:
+    """Board text is full of non-ASCII ('Hyderābād'). Windows pipes and files default to cp1252, which
+    would crash `jobhunt list > jobs.txt` or a cron log, so redirected output is written as UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def config_errors_exit(fn):
@@ -97,12 +111,17 @@ def run_cmd(ctx: typer.Context,
     """Run the stages listed in profile.yaml pipeline.stages, in order."""
     paths: Paths = ctx.obj
     cfg = load_all(paths.config_dir)
-    stages = cfg.profile.pipeline.stages
+    if not cfg.profile.pipeline.stages:
+        typer.echo("no stages configured (profile.yaml pipeline.stages is empty)")
+    _run_stages(paths, cfg, cfg.profile.pipeline.stages, command="run --dry-run" if dry_run else "run",
+                dry_run=dry_run)
+
+
+def _run_stages(paths: Paths, cfg: AppConfig, stages: list[str], *, command: str, dry_run: bool = False) -> None:
+    """Run stages in one RunContext, print each StageResult, write the manifest; exit 1 if any failed."""
     with open_run(cfg, data_dir=paths.data_dir, dry_run=dry_run) as run:
         results = run_pipeline(run.ctx, stages)
-        manifest = run.write_manifest(results, command="run --dry-run" if dry_run else "run")
-    if not stages:
-        typer.echo("no stages configured (profile.yaml pipeline.stages is empty)")
+        manifest = run.write_manifest(results, command=command)
     for r in results:
         typer.echo(f"{r.stage:<10} processed={r.processed} skipped={r.skipped} errors={len(r.errors)}")
         for line in [*r.errors, *r.notes]:
@@ -110,6 +129,76 @@ def run_cmd(ctx: typer.Context,
     typer.echo(f"Manifest: {manifest}")
     if not all(r.ok for r in results):
         raise typer.Exit(1)
+
+
+@app.command()
+@config_errors_exit
+def scrape(ctx: typer.Context):
+    """Fetch postings from every source in profile.yaml search_sources and store the new ones."""
+    paths: Paths = ctx.obj
+    _run_stages(paths, load_all(paths.config_dir), ["scrape"], command="scrape")
+
+
+@contextmanager
+def _jobs(paths: Paths) -> Iterator[JobRepo]:
+    db = Database(db_url(paths.data_dir))
+    db.create_all()
+    try:
+        with db.session() as s:
+            yield JobRepo(s, SystemClock())
+    finally:
+        db.engine.dispose()
+
+
+def _when(dt: datetime | None) -> str:
+    """Local calendar date. SQLite hands timestamps back naive; they were stored as UTC."""
+    if dt is None:
+        return "-"
+    return (dt.replace(tzinfo=UTC) if dt.utcoffset() is None else dt).astimezone().strftime("%Y-%m-%d")
+
+
+@app.command("list")
+def list_cmd(ctx: typer.Context,
+             status: Annotated[JobStatus | None, typer.Option(help="Only jobs in this status.")] = None,
+             limit: Annotated[int, typer.Option(min=1, help="At most this many rows.")] = 50):
+    """Stored jobs, newest scraped first."""
+    with _jobs(ctx.obj) as jobs:
+        counts = jobs.count_by_status()
+        rows = jobs.search(status=status.value if status else None, limit=limit)
+    total = counts.get(status.value, 0) if status else sum(counts.values())
+    breakdown = ", ".join(f"{k}={v}" for k, v in counts.items())
+    typer.echo(f"{total} jobs" + (f" ({breakdown})" if breakdown and not status else ""))
+    for j in rows:
+        where = "remote" if j.is_remote else (j.location or "-")
+        typer.echo(f"{j.id[:10]}  {j.status:<12} {_when(j.posted_at):<10}  {j.source:<10} "
+                   f"{j.company[:28]:<28}  {j.title[:50]:<50}  {where[:30]}")
+    if len(rows) < total:
+        typer.echo(f"(showing {len(rows)} of {total}; --limit for more)")
+
+
+@app.command()
+def show(ctx: typer.Context, job_id: Annotated[str, typer.Argument(help="Job id, or a unique prefix of it.")]):
+    """One job in full: fields, status history and description."""
+    with _jobs(ctx.obj) as jobs:
+        matches = jobs.search(id_prefix=job_id, limit=2)
+        if len(matches) != 1:
+            typer.echo(f"{'no job' if not matches else 'more than one job'} matches {job_id!r}", err=True)
+            raise typer.Exit(1)
+        j = matches[0]
+        history = jobs.history(j.id)
+    salary = (f"{j.salary_min or '?'}-{j.salary_max or '?'} {j.salary_currency or ''}".strip()
+              if j.salary_min or j.salary_max else "-")
+    for label, value in [("id", j.id), ("title", j.title), ("company", j.company),
+                         ("location", j.location or "-"), ("remote", "yes" if j.is_remote else "no"),
+                         ("status", j.status + (f" ({j.filter_reason})" if j.filter_reason else "")),
+                         ("source", j.source + (f" ({j.source_job_id})" if j.source_job_id else "")),
+                         ("url", j.url), ("posted", _when(j.posted_at)), ("scraped", _when(j.scraped_at)),
+                         ("salary", salary)]:
+        typer.echo(f"{label:<9} {value}")
+    for e in history:
+        typer.echo(f"{'history':<9} {_when(e.ts)} {e.from_status} -> {e.to_status}" + (f"  {e.note}" if e.note else ""))
+    typer.echo("")
+    typer.echo(j.description or "(no description)")
 
 
 @app.command()

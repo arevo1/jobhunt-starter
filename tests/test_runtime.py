@@ -104,7 +104,12 @@ def test_cost_reports_the_ledger(root, tmp_path, clock):
 
 
 def test_run_with_no_stages_configured_still_writes_a_manifest(root, tmp_path):
-    r = invoke(tmp_path, root / "config", "run", "--dry-run")
+    cfg_dir = tmp_path / "config"
+    shutil.copytree(root / "config", cfg_dir)
+    data = yaml.safe_load((cfg_dir / "profile.yaml").read_text(encoding="utf-8"))
+    data["pipeline"]["stages"] = []            # the shipped config scrapes, which would need the network
+    (cfg_dir / "profile.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    r = invoke(tmp_path, cfg_dir, "run", "--dry-run")
     assert r.exit_code == 0, r.output
     assert "no stages configured" in r.output
     assert list((tmp_path / "data" / "runs").glob("*/manifest.json"))

@@ -59,6 +59,23 @@ def test_add_if_new_never_overwrites_a_seen_job(db, clock):
         assert jobs.count_by_status() == {"APPLIED": 1, "NEW": 1}
 
 
+def test_upsert_inserts_or_fills_only_empty_fields_and_keeps_status(db, clock):
+    with db.session() as s:
+        jobs = JobRepo(s, clock)
+        assert jobs.upsert(make_job(description="", salary_min=None)) == "new"
+        jobs.set_status(jobs.get("j1"), "SCORED")
+        assert jobs.upsert(make_job(description="", title="Renamed")) == "duplicate"
+        sighting = make_job(source="other", title="Renamed", description="Full JD.", salary_min=5.0,
+                            salary_currency="INR", posted_at=datetime(2026, 11, 29, tzinfo=UTC), status="NEW")
+        assert jobs.upsert(sighting) == "enriched"
+        assert jobs.upsert(sighting) == "duplicate"
+    with db.session() as s:
+        job = JobRepo(s, clock).get("j1")
+        assert (job.description, job.salary_min, job.salary_currency) == ("Full JD.", 5.0, "INR")
+        assert job.posted_at.replace(tzinfo=UTC) == datetime(2026, 11, 29, tzinfo=UTC)
+        assert (job.source, job.title, job.status) == ("test", "Data Scientist", "SCORED")
+
+
 def test_score_and_draft_json_columns_round_trip(db, clock):
     with db.session() as s:
         JobRepo(s, clock).add_if_new(make_job())

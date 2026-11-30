@@ -9,7 +9,8 @@ Personal job-search pipeline: **scrape → filter → rank → score → tailor 
 | `src/jobhunt/core/` (plugin registry, stage runner, contracts) | ✅ built, tested |
 | `src/jobhunt/resume/` (truthful, deterministic resume tailoring) | ✅ built, tested (golden files) |
 | config, storage, LLM client, run context + `jobhunt init`/`cost`/`run` | ✅ built, tested (prompt 1) |
-| sources, stages, notifier, Docker | 🔜 built by `PROMPTS.md`, following `SPEC.md` §10 |
+| sources (jobspy, remotive, remoteok, himalayas) + `scrape` stage + `jobhunt scrape`/`list`/`show` | ✅ built, tested (prompt 2) |
+| filter/rank/score/tailor/draft/digest stages, notifier, Docker | 🔜 built by `PROMPTS.md`, following `SPEC.md` §10 |
 
 ## Quickstart
 
@@ -20,6 +21,8 @@ make check            # ruff + tests (incl. golden resume outputs)
 cp .env.example .env  # AWS profile/region, SMTP
 jobhunt init          # create data/jobhunt.db, validate all config, list registered plugins
 python scripts/bedrock_smoke.py   # one real Haiku call -> one ledger row; `jobhunt cost` shows it
+jobhunt scrape        # every source in profile.yaml search_sources -> data/jobhunt.db (re-runs report duplicates)
+jobhunt list --status NEW         # then `jobhunt show <id prefix>` for one posting in full
 python reference/tailor.py reference/jds/dl_remote_mle.json out/dl        # tailor to one posting
 python reference/tailor.py reference/jds/hybrid_causal_dl.json out/h 1    # stress test: force 1 page
 ```

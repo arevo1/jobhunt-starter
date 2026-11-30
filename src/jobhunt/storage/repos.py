@@ -23,6 +23,10 @@ def to_utc(dt: datetime) -> datetime:
     return dt.astimezone(UTC)
 
 
+def _empty(value) -> bool:
+    return value is None or value == ""
+
+
 class _Repo:
     def __init__(self, session: Session, clock: Clock):
         self.session = session
@@ -47,6 +51,41 @@ class JobRepo(_Repo):
             return False
         self._save(job)
         return True
+
+    # Field groups a later sighting may fill when the stored job has none of them (e.g. a board whose
+    # detail page was rate-limited stored no description). Salary moves as one unit so amounts never
+    # pair with another board's currency.
+    ENRICHABLE: tuple[tuple[str, ...], ...] = (("description",), ("posted_at",),
+                                               ("salary_min", "salary_max", "salary_currency"))
+
+    def upsert(self, job: Job) -> str:
+        """Insert a new job ("new"), or fill the stored job's empty field groups from this sighting
+        ("enriched"), else "duplicate". Identity, source, status and filter_reason are never changed."""
+        existing = self.get(job.id)
+        if existing is None:
+            self._save(job)
+            return "new"
+        filled = False
+        for group in self.ENRICHABLE:
+            if all(_empty(getattr(existing, f)) for f in group) and not all(_empty(getattr(job, f)) for f in group):
+                for f in group:
+                    setattr(existing, f, getattr(job, f))
+                filled = True
+        if not filled:
+            return "duplicate"
+        self._save(existing)
+        return "enriched"
+
+    def search(self, *, status: str | None = None, id_prefix: str | None = None,
+               limit: int | None = None) -> list[Job]:
+        """Jobs newest-scraped first, optionally by status and/or id prefix."""
+        q = select(Job)
+        if status is not None:
+            q = q.where(Job.status == JobStatus(status).value)
+        if id_prefix:
+            q = q.where(Job.id.startswith(id_prefix.lower()))
+        q = q.order_by(Job.scraped_at.desc(), Job.id).limit(limit)
+        return list(self.session.exec(q))
 
     def by_status(self, *statuses: str) -> list[Job]:
         q = select(Job).where(Job.status.in_([JobStatus(s).value for s in statuses])).order_by(Job.id)

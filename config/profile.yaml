@@ -37,9 +37,9 @@ digest:
   notifiers: []                   # target: [email]
 
 pipeline:
-  stages: []                      # target: [scrape, filter, rank, score, tailor, draft, digest]
+  stages: [scrape]                # target: [scrape, filter, rank, score, tailor, draft, digest]
 
-search_sources: []                # target: [jobspy, remotive, remoteok, himalayas]
+search_sources: [jobspy, remotive, remoteok, himalayas]   # source plugins, run in this order
 
 features:                         # flags for not-yet-default behaviour; read only when enabling plugins
   llm_bullet_suggest: false
