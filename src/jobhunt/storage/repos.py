@@ -145,6 +145,22 @@ class DraftRepo(_Repo):
         q = select(Draft).where(Draft.job_id == job_id).order_by(Draft.created_at.desc(), Draft.id.desc())
         return self.session.exec(q).first()
 
+    RESUME_FIELDS = ("resume_pdf_path", "resume_typ_path", "resume_md_path", "report_path", "variant_map",
+                     "must_coverage_ratio", "gaps")
+
+    def save_resume(self, job_id: str, **fields) -> Draft:
+        """Set the tailored-resume fields on the job's newest draft, or start one. Re-tailoring updates in
+        place, so the cover note and approval already on that draft are kept."""
+        unknown = set(fields) - set(self.RESUME_FIELDS)
+        if unknown:
+            raise ValueError(f"not resume fields: {sorted(unknown)}")
+        draft = self.for_job(job_id)
+        if draft is None:
+            return self.add(Draft(job_id=job_id, **fields))
+        for name, value in fields.items():
+            setattr(draft, name, value)
+        return self._save(draft)
+
 
 class LedgerRepo(_Repo):
     """LLM call ledger and the prompt-hash response cache."""

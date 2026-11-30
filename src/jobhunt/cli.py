@@ -16,9 +16,10 @@ import typer
 
 from jobhunt.config import PLUGIN_KINDS, AppConfig, ConfigError, load_all
 from jobhunt.core import registry
-from jobhunt.core.stage import run_pipeline
+from jobhunt.core.stage import Stage, run_pipeline
 from jobhunt.llm.budget import Budget, daily_totals
 from jobhunt.runtime import SystemClock, db_url, load_dotenv, open_run
+from jobhunt.stages.tailor import TailorStage
 from jobhunt.storage.db import Database
 from jobhunt.storage.models import JobStatus, Score
 from jobhunt.storage.repos import JobRepo, LedgerRepo, ScoreRepo
@@ -117,10 +118,12 @@ def run_cmd(ctx: typer.Context,
                 dry_run=dry_run)
 
 
-def _run_stages(paths: Paths, cfg: AppConfig, stages: list[str], *, command: str, dry_run: bool = False) -> None:
-    """Run stages in one RunContext, print each StageResult, write the manifest; exit 1 if any failed."""
+def _run_stages(paths: Paths, cfg: AppConfig, stages: list[str] | Stage, *, command: str,
+                dry_run: bool = False) -> None:
+    """Run stages (names, or one stage built with arguments) in one RunContext, print each StageResult,
+    write the manifest; exit 1 if any failed."""
     with open_run(cfg, data_dir=paths.data_dir, dry_run=dry_run) as run:
-        results = run_pipeline(run.ctx, stages)
+        results = run_pipeline(run.ctx, stages) if isinstance(stages, list) else [stages.run(run.ctx)]
         manifest = run.write_manifest(results, command=command)
     for r in results:
         typer.echo(f"{r.stage:<10} processed={r.processed} skipped={r.skipped} errors={len(r.errors)}")
@@ -161,6 +164,28 @@ def score(ctx: typer.Context):
     """Score ranked-in jobs with the scoring model (within the daily budget) and shortlist the best."""
     paths: Paths = ctx.obj
     _run_stages(paths, load_all(paths.config_dir), ["score"], command="score")
+
+
+@app.command()
+@config_errors_exit
+def tailor(ctx: typer.Context,
+           job_id: Annotated[str | None, typer.Argument(help="Job id, or a unique prefix of it.")] = None,
+           all_shortlisted: Annotated[bool, typer.Option("--all-shortlisted",
+                                                         help="Every SHORTLISTED job without a draft.")] = False):
+    """Tailor the resume (no LLM) into data/outputs/<job_id>/: one scored job, or every new shortlisted one."""
+    paths: Paths = ctx.obj
+    if (job_id is None) == (not all_shortlisted):
+        raise typer.BadParameter("give either JOB_ID or --all-shortlisted (not both)")
+    cfg = load_all(paths.config_dir)
+    if all_shortlisted:
+        _run_stages(paths, cfg, ["tailor"], command="tailor --all-shortlisted")
+        return
+    with _repos(paths) as (jobs, _):
+        matches = jobs.search(id_prefix=job_id, limit=2)
+    if len(matches) != 1:
+        typer.echo(f"{'no job' if not matches else 'more than one job'} matches {job_id!r}", err=True)
+        raise typer.Exit(1)
+    _run_stages(paths, cfg, TailorStage(job_ids=[matches[0].id]), command=f"tailor {matches[0].id}")
 
 
 @contextmanager

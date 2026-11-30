@@ -70,7 +70,10 @@ class Draft(SQLModel, table=True):
     resume_pdf_path: str | None = None
     resume_typ_path: str | None = None
     resume_md_path: str | None = None
+    report_path: str | None = None
     variant_map: dict[str, str] = _json()   # bullet_id → variant_key
+    must_coverage_ratio: str | None = None  # e.g. "5/5 in experience bullets" (report.json)
+    gaps: list[str] | None = Field(default=None, sa_column=Column(JSON))   # JD terms the bank can't evidence
     cover_note: str | None = None
     referral_dm: str | None = None
     approved: bool = False

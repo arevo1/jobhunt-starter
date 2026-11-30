@@ -37,7 +37,7 @@ digest:
   notifiers: []                   # target: [email]
 
 pipeline:
-  stages: [scrape, filter, rank, score]   # target: [scrape, filter, rank, score, tailor, draft, digest]
+  stages: [scrape, filter, rank, score, tailor]   # target: [scrape, filter, rank, score, tailor, draft, digest]
 
 search_sources: [jobspy, remotive, remoteok, himalayas]   # source plugins, run in this order
 

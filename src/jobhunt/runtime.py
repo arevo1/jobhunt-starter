@@ -66,7 +66,8 @@ class Run:
 def open_run(config: AppConfig, *, data_dir: Path | str = "data", dry_run: bool = False,
              clock=None) -> Iterator[Run]:
     """Create the DB if needed and yield a Run whose RunContext has services {"db", "llm", "clock",
-    "notifier"}. "notifier" is the list of configured notifier plugins (digest.notifiers), in order."""
+    "notifier", "outputs", "root"}. "notifier" is the list of configured notifier plugins (digest.notifiers),
+    in order; "outputs" is <data_dir>/outputs (one folder per job); "root" is the repo root (bundled fonts)."""
     clock = clock or SystemClock()
     data_dir = Path(data_dir)
     db = Database(db_url(data_dir))
@@ -80,6 +81,8 @@ def open_run(config: AppConfig, *, data_dir: Path | str = "data", dry_run: bool 
                 "llm": make_llm(config, ledger, budget, dry_run=dry_run),
                 "clock": clock,
                 "notifier": registry.build("notifier", config.profile.digest.notifiers, config),
+                "outputs": data_dir / "outputs",
+                "root": ROOT,
             }
             started = clock.now()
             ctx = RunContext(run_id=new_run_id(started), config=config, services=services, dry_run=dry_run)

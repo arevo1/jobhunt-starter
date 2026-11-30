@@ -36,8 +36,10 @@ def git_head(root) -> str | None:
 def test_run_context_has_the_spec_services(cfg, tmp_path, clock):
     with open_run(cfg, data_dir=tmp_path, clock=clock, dry_run=True) as run:
         ctx = run.ctx
-        assert set(ctx.services) == {"db", "llm", "clock", "notifier"}
+        assert set(ctx.services) == {"db", "llm", "clock", "notifier", "outputs", "root"}
         assert isinstance(ctx.services["llm"], FakeClient) and ctx.services["clock"] is clock
+        assert ctx.services["outputs"] == tmp_path / "outputs"
+        assert (ctx.services["root"] / cfg.resume.fonts_dir).is_dir()
         assert ctx.config is cfg and ctx.dry_run and ctx.run_id.startswith("20261130T073000-")
     with open_run(cfg, data_dir=tmp_path, clock=clock) as run:
         assert isinstance(run.ctx.services["llm"], BedrockClient)
